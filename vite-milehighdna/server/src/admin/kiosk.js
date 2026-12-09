@@ -3,7 +3,7 @@ import { signKioskToken, tokenAllows, verifyKioskToken } from "../../../src/admi
 import { hashPin, pinIsValid, verifyPin } from "../../../src/admin/logic/kioskPin.js";
 import { stripSignatures } from "../../../src/admin/logic/kioskFlow.js";
 import { consentTemplateId } from "../../../src/admin/logic/customerForm.js";
-import { loadTemplate } from "./templates.js";
+import { loadTemplate, templateVersionNumber } from "./templates.js";
 import { finishConsent } from "./consents.js";
 import { writeAudit } from "./audit.js";
 
@@ -74,7 +74,7 @@ export async function startKioskSession(req, res) {
     .insert({
       customer_id: customerId,
       template_id: template.id,
-      template_version: template.version,
+      template_version: templateVersionNumber(template.version),
       language: template.language,
       party_mode: template.partyMode,
       status: "draft",
@@ -165,7 +165,7 @@ export async function setKioskLanguage(req, res) {
     .from("consent_forms")
     .update({
       template_id: template.id,
-      template_version: template.version,
+      template_version: templateVersionNumber(template.version),
       language: template.language,
       party_mode: template.partyMode,
     })

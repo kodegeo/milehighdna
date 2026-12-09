@@ -92,8 +92,8 @@ describe('staff admin rules', () => {
     expect(templateUsable(english)).toBeNull();
     expect(templateUsable(spanish)).toBeNull();
     expect(templateUsable(children)).toBeNull();
-    expect(english.version).toBe('2026-09-06');
-    expect(spanish.version).toBe('2026-03-28');
+    expect(english.version).toBe(2);
+    expect(spanish.version).toBe(2);
     expect(english.sections.map((section) => section.id)).toContain('fees-table');
     expect(english.sections.find((section) => section.id === 'fees').body).toMatch(/All purchases for DNA testing services are considered final/);
     expect(english.sections.find((section) => section.id === 'fees-table').body).toContain('1799');
@@ -139,7 +139,7 @@ describe('staff admin rules', () => {
     const complete = [minor, guardian, collector];
     expect(validateConsentSubmission(template, complete, now)).toEqual([]);
     const text = renderConsentText(template, complete);
-    expect(text).toContain('version: 2026-09-06');
+    expect(text).toContain('version: 2');
     expect(text).not.toContain('pending_attorney_review');
     expect(renderConsentText(template, complete, { testType: 'Paternity' })).toContain('test type: Paternity');
     expect(hashText(text)).toBe(hashText(text));

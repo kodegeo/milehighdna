@@ -4,7 +4,7 @@ import { renderConsentText, validateConsentSubmission } from "../../../src/admin
 import { hashText } from "../../../src/admin/logic/hashText.js";
 import { writeAudit } from "./audit.js";
 import { renderConsentPdf } from "./consentPdf.js";
-import { loadTemplate } from "./templates.js";
+import { loadTemplate, templateVersionNumber } from "./templates.js";
 
 const BUCKET = "customer-files";
 
@@ -61,7 +61,7 @@ export async function finishConsent(req, res, { customerId, template, signatures
       .insert({
         customer_id: customerId,
         template_id: template.id,
-        template_version: template.version,
+        template_version: templateVersionNumber(template.version),
         language: template.language,
         party_mode: template.partyMode,
         status: "draft",
@@ -154,7 +154,7 @@ export async function finishConsent(req, res, { customerId, template, signatures
     .update({
       status: "signed",
       template_id: template.id,
-      template_version: template.version,
+      template_version: templateVersionNumber(template.version),
       language: template.language,
       party_mode: template.partyMode,
       signed_at: new Date().toISOString(),
