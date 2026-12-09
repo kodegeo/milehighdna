@@ -71,7 +71,7 @@ export function validateConsentSubmission(template, signatures, now = new Date()
   return errors;
 }
 
-export function renderConsentText(template, signatures) {
+export function renderConsentText(template, signatures, details = {}) {
   const lines = [
     `template: ${template.id}`,
     `version: ${template.version}`,
@@ -79,6 +79,7 @@ export function renderConsentText(template, signatures) {
     `party: ${template.partyMode}`,
     `title: ${template.title}`,
   ];
+  if (details.testType) lines.push(`test type: ${details.testType}`);
   if (template.source) lines.push(`source: ${template.source}`);
   if (template.sourceNote) lines.push(`source_note: ${template.sourceNote}`);
   (template.sections || []).forEach((section) => {
@@ -90,6 +91,9 @@ export function renderConsentText(template, signatures) {
     lines.push(`signer ${index + 1} name: ${String(signature.printedName || "").trim()}`);
     lines.push(`signer ${index + 1} dob: ${signature.dateOfBirth || ""}`);
     lines.push(`signer ${index + 1} sex: ${signature.biologicalSex || ""}`);
+    lines.push(`signer ${index + 1} email: ${signature.email || ""}`);
+    lines.push(`signer ${index + 1} phone: ${signature.phone || ""}`);
+    if (signature.relationship) lines.push(`signer ${index + 1} relationship: ${signature.relationship}`);
     const items = signature.role === "collector"
       ? [template.collectorAcknowledgment].filter(Boolean)
       : template.acknowledgments;

@@ -85,48 +85,63 @@ describe('staff admin rules', () => {
     expect(spanish.text.startsWith('Hola Ana Lopez')).toBe(true);
   });
 
-  test('consent templates include the email acknowledgment and block the Spanish multi-party placeholder', () => {
-    ['standard-en.json', 'children-en.json', 'standard-es.json'].forEach((name) => {
-      const template = loadForm(name);
-      const emailAck = template.acknowledgments.find((item) => item.id === 'email_results');
-      expect(emailAck.pendingAttorneyReview).toBe(true);
-      expect(emailAck.text.toLowerCase()).toMatch(/email|correo/);
-      expect(templateUsable(template)).toBeNull();
-    });
-    expect(templateUsable(loadForm('children-es.json'))).toBe('template_unavailable');
+  test('consent templates use the signed informed-consent documents', () => {
+    const english = loadForm('standard-en.json');
+    const spanish = loadForm('standard-es.json');
+    const children = loadForm('children-es.json');
+    expect(templateUsable(english)).toBeNull();
+    expect(templateUsable(spanish)).toBeNull();
+    expect(templateUsable(children)).toBeNull();
+    expect(english.version).toBe('2026-09-06');
+    expect(spanish.version).toBe('2026-03-28');
+    expect(english.sections.map((section) => section.id)).toContain('fees-table');
+    expect(english.sections.find((section) => section.id === 'fees').body).toMatch(/All purchases for DNA testing services are considered final/);
+    expect(english.sections.find((section) => section.id === 'fees-table').body).toContain('1799');
+    expect(english.sections.find((section) => section.id === 'fees-table').body).not.toContain('Section 9:');
+    expect(spanish.sections.find((section) => section.id === 'fees-table').body).toContain('Paternidad Estándar');
+    expect(english.acknowledgments.find((item) => item.id === 'read_form').required).toBe(true);
+    expect(english.acknowledgments.find((item) => item.id === 'qc_research').required).toBe(false);
+    expect(english.acknowledgments.find((item) => item.id === 'minor_chain')).toBeTruthy();
+    expect(spanish.acknowledgments.find((item) => item.id === 'minor_chain')).toBeUndefined();
+    expect(children.acknowledgments.find((item) => item.id === 'consent_sample').text).toMatch(/Consiento voluntariamente/);
   });
 
   test('a minor cannot submit without a guardian, and the text hash is stable', () => {
     const template = loadForm('children-en.json');
     const now = new Date('2026-12-09T18:00:00Z');
+    const required = Object.fromEntries(
+      template.acknowledgments.filter((item) => item.required).map((item) => [item.id, true]),
+    );
     const minor = {
       role: 'participant',
       subjectKey: 'child',
       printedName: 'Child Example',
       dateOfBirth: '2015-01-01',
-      biologicalSex: 'unspecified',
-      acknowledgments: { identity_correct: true, email_results: true },
+      biologicalSex: 'female',
+      acknowledgments: required,
       signaturePng: 'data:image/png;base64,aGk=',
     };
     const guardian = {
       role: 'guardian',
       forSubjectKey: 'child',
       printedName: 'Parent Example',
-      acknowledgments: { identity_correct: true, email_results: true },
+      relationship: 'parent',
+      acknowledgments: required,
       signaturePng: 'data:image/png;base64,aGk=',
     };
     const collector = {
       role: 'collector',
       printedName: 'Staff Example',
-      acknowledgments: { witnessed: true },
+      acknowledgments: {},
       signaturePng: 'data:image/png;base64,aGk=',
     };
     expect(validateConsentSubmission(template, [minor, collector], now)).toContain('guardian_required:0');
     const complete = [minor, guardian, collector];
     expect(validateConsentSubmission(template, complete, now)).toEqual([]);
     const text = renderConsentText(template, complete);
-    expect(text).toContain('version: 1');
-    expect(text).toContain('pending_attorney_review');
+    expect(text).toContain('version: 2026-09-06');
+    expect(text).not.toContain('pending_attorney_review');
+    expect(renderConsentText(template, complete, { testType: 'Paternity' })).toContain('test type: Paternity');
     expect(hashText(text)).toBe(hashText(text));
     expect(hashText(text)).toHaveLength(64);
   });
@@ -254,8 +269,9 @@ describe('staff admin rules', () => {
 
   test('consent steps require every acknowledgment and drop the signature from a draft', () => {
     const template = loadForm('standard-en.json');
-    expect(acksComplete(template.acknowledgments, { identity_correct: true })).toBe(false);
-    expect(acksComplete(template.acknowledgments, { identity_correct: true, email_results: true })).toBe(true);
+    const required = Object.fromEntries(template.acknowledgments.filter((item) => item.required).map((item) => [item.id, true]));
+    expect(acksComplete(template.acknowledgments, { read_form: true })).toBe(false);
+    expect(acksComplete(template.acknowledgments, required)).toBe(true);
 
     const one = buildKioskSteps(template, 1);
     const three = buildKioskSteps(loadForm('children-en.json'), 3);

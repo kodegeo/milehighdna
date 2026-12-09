@@ -24,7 +24,8 @@ export function renderConsentPdf({ template, text, textHash, signatures }) {
     doc.fontSize(14).text(template.title || "Consent", { align: "center" });
     doc.moveDown();
     doc.fontSize(10).text(`Template ${template.id}, version ${template.version}`);
-    doc.text(`Language: ${template.language}. Parties: ${template.partyMode}.`);
+    const testType = String(signatures.find((item) => item.testType)?.testType || "").trim();
+    if (testType) doc.text(template.language === "es" ? `Tipo de prueba: ${testType}` : `Test type: ${testType}`);
     if (template.sourceNote) {
       doc.moveDown(0.4);
       doc.fontSize(9).text(template.sourceNote);
@@ -36,14 +37,23 @@ export function renderConsentPdf({ template, text, textHash, signatures }) {
       doc.fontSize(11).text(section.body);
     });
 
+    const spanish = template.language === "es";
+    const roleLabel = {
+      participant: spanish ? "Participante" : "Participant",
+      guardian: spanish ? "Padre, madre o tutor" : "Parent or guardian",
+      collector: spanish ? "Testigo / recolector de la muestra" : "Witness / sample collector",
+    };
     signatures.forEach((signature, index) => {
       doc.addPage();
-      doc.fontSize(13).text(`Signer ${index + 1}: ${signature.role}`);
+      doc.fontSize(13).text(`${roleLabel[signature.role] || signature.role} ${index + 1}`);
       doc.moveDown(0.4);
       doc.fontSize(11);
-      doc.text(`Printed name: ${signature.printedName}`);
-      doc.text(`Date of birth: ${signature.dateOfBirth || "—"}`);
-      doc.text(`Biological sex: ${signature.biologicalSex || "—"}`);
+      doc.text(`${spanish ? "Nombre" : "Printed name"}: ${signature.printedName}`);
+      if (signature.role !== "collector") doc.text(`${spanish ? "Fecha de nacimiento" : "Date of birth"}: ${signature.dateOfBirth || "—"}`);
+      if (signature.biologicalSex) doc.text(`${spanish ? "Sexo asignado al nacer" : "Sex assigned at birth"}: ${signature.biologicalSex}`);
+      if (signature.relationship) doc.text(`${spanish ? "Relación" : "Relationship"}: ${signature.relationship}`);
+      if (signature.email) doc.text(`${spanish ? "Correo electrónico" : "Email"}: ${signature.email}`);
+      if (signature.phone) doc.text(`${spanish ? "Teléfono" : "Phone"}: ${signature.phone}`);
       acknowledgmentLines(template, signature).forEach((line) => {
         doc.moveDown(0.3);
         doc.text(line);

@@ -72,15 +72,22 @@ export function kioskChrome(language) {
     month: es ? "Mes de nacimiento" : "Birth month",
     day: es ? "Día de nacimiento" : "Birth day",
     year: es ? "Año de nacimiento" : "Birth year",
-    sex: es ? "Sexo" : "Sex",
-    female: es ? "Mujer" : "Female",
-    male: es ? "Hombre" : "Male",
-    unspecified: es ? "No especificado" : "Unspecified",
+    sex: es ? "Sexo asignado al nacer" : "Sex assigned at birth",
+    female: es ? "Femenino" : "Female",
+    male: es ? "Masculino" : "Male",
+    email: es ? "Correo electrónico" : "Email",
+    phone: es ? "Teléfono" : "Phone",
+    testType: es ? "Tipo de prueba" : "Test type",
+    testTypeHelp: es ? "Seleccione una." : "Select one.",
+    otherSpecify: es ? "Otro (especifique)" : "Other (specify)",
+    optionalHeading: es ? "Opciones voluntarias. Marque una casilla solo si está de acuerdo." : "Optional. Check a box only if you agree.",
+    requiredHeading: es ? "Marque cada casilla para continuar." : "Check each box to continue.",
     guardianTitle: es ? "Padre, madre o tutor" : "Parent or guardian",
-    guardianBody: es ? "Esta persona es menor de 18 años. Un padre, madre o tutor debe completar esta pantalla." : "This person is under 18. A parent or guardian needs to complete this screen.",
+    guardianBody: es ? "Esta persona es menor de 18 años o no puede firmar por sí misma. Un padre, madre o tutor debe completar esta pantalla." : "This person is under 18, or cannot sign. A parent or guardian needs to complete this screen.",
     guardianName: es ? "Nombre del padre, madre o tutor" : "Parent or guardian full name",
+    relationship: es ? "Relación con el participante" : "Relationship to the participant",
     signTitle: es ? "Firme en el recuadro" : "Sign in the box",
-    collectorTitle: es ? "Persona que tomó la muestra" : "Person who collected the sample",
+    collectorTitle: es ? "Testigo / recolector de la muestra" : "Witness / sample collector",
     collectorBody: es ? "Esta persona firma al final, después de todos los demás." : "This person signs last, after everyone else.",
     reviewTitle: es ? "Revise quién firmó" : "Review who signed",
     guardianFor: es ? "Tutor de" : "Guardian for",
@@ -122,13 +129,18 @@ export function buildKioskSteps(template, count) {
   (template?.sections || []).forEach((section, index) => {
     steps.push({ id: `section-${section.id || index}`, kind: "section", section });
   });
+  if (Array.isArray(template?.testTypes) && template.testTypes.length) {
+    steps.push({ id: "test-type", kind: "testType" });
+  }
   for (let index = 0; index < total; index += 1) {
     steps.push({ id: `acks-${index}`, kind: "acks", index, role: "participant" });
     steps.push({ id: `details-${index}`, kind: "details", index });
     steps.push({ id: `sign-${index}`, kind: "sign", index, role: "participant" });
   }
   steps.push({ id: "collector", kind: "collector" });
-  steps.push({ id: "collector-acks", kind: "acks", role: "collector" });
+  if (template?.collectorAcknowledgment) {
+    steps.push({ id: "collector-acks", kind: "acks", role: "collector" });
+  }
   steps.push({ id: "collector-sign", kind: "sign", role: "collector" });
   steps.push({ id: "review", kind: "review" });
   steps.push({ id: "thanks", kind: "thanks" });

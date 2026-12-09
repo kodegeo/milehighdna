@@ -1,34 +1,166 @@
 {
   "id": "standard-en",
-  "version": 1,
-  "language": "en",
   "partyMode": "single",
-  "source": "docs/Identity Confirmation.docx",
-  "sourceNote": "The signed reference copy is the Identity Confirmation document. Its English text is the title and the identity fields (full name, date of birth, signature). This file does not replace that document. The email acknowledgment was added for secure result links and is pending attorney review.",
-  "title": "Identity Confirmation",
+  "version": "2026-09-06",
+  "language": "en",
+  "source": "Standard DNA Testing Informed Consent Updated Draft 09.06.26",
+  "sourceNote": "Signed text follows the Mile High DNA Testing Informed Consent for Relational DNA Testing, draft dated September 6, 2026.",
+  "title": "Mile High DNA Testing Informed Consent for Relational DNA Testing",
   "sections": [
     {
-      "id": "identity",
-      "title": "Identity confirmation",
-      "body": "This form records the identity of the person tested: full name, date of birth, and signature. Read each line before you sign. Mile High DNA Testing keeps the signed reference copy of the Identity Confirmation form."
+      "id": "intro",
+      "title": "Introduction",
+      "body": "This document is an agreement between you (\"Participant,\" \"you,\" \"your\") and Mile High DNA Testing (\"Company,\" \"we,\" \"us\"). Its purpose is to ensure that you have a comprehensive understanding of the relational DNA testing process, its potential outcomes, benefits, risks, and limitations, as well as your rights and responsibilities. Please read this entire document carefully before providing your consent and signature. Participation is voluntary, and your signature indicates that you have read, understood, and agree to all terms outlined herein."
+    },
+    {
+      "id": "purpose",
+      "title": "Section 1: Understanding Your DNA Test",
+      "body": "1.1 Purpose of the Test\n\nThe purpose of this DNA test is to determine the statistical likelihood of a specific biological relationship between the tested parties. This may include, but is not limited to, paternity, maternity, siblingship, or grandparentage. You are required to specify the exact relationship being investigated below. The test provides a probability, not an absolute certainty, regarding the tested relationship.\n\n1.2 The Testing Procedure\n\nThe procedure involves the collection of biological samples, typically through a simple and painless buccal (cheek) swab, from each individual participating in the test. These samples will be sent to an independent, AABB-accredited laboratory partner for analysis. The laboratory will use scientifically validated methods, such as Short Tandem Repeat (STR) analysis, which involves comparing specific, inherited DNA markers at multiple locations in the genetic code to calculate the probability of the claimed biological relationship.\n\nAll collected or submitted samples are forwarded to an independent, AABB-Accredited laboratory partner for scientific analysis. Mile High DNA Testing does not perform the laboratory analysis, interpret genetic data, or create the final report. Our role is limited to collecting DNA samples, verifying documentation, and securely submitting materials to the accredited laboratory. Mile High DNA Testing does not control, supervise, or influence laboratory testing, interpretation, or results. Results are transmitted exactly as received from the laboratory and cannot be modified, expedited, or reinterpreted by our office. Any questions or disputes regarding test findings must be directed to the laboratory that performs the analysis.\n\nAll procedures will follow a strict chain of custody to ensure sample integrity, particularly for tests intended for legal or immigration purposes.\n\n1.3 Understanding Your Results\n\nThe final report will provide a statistical assessment of the relationship in question. For example, a paternity test report will typically state a \"Probability of Paternity,\" often 99.9% or higher for an inclusion or 0% for an exclusion.\n\nIt is your responsibility to interpret these results, and we strongly recommend consulting with legal or genetic counseling professionals to understand the full implications of your report.\n\n1.4 Limitations of the Test\n\nIt is important to understand the limitations of this test. This relational DNA test is designed solely to assess the probability of a biological relationship.\n\t•\tIt cannot determine age, race, or specific medical conditions.\n\t•\tIt does not provide a comprehensive genetic health screening.\n\t•\tResults may be affected or inconclusive in rare biological circumstances, such as if a participant has had a recent allogeneic bone marrow, blood transfusion, transplant or in cases of chimerism.\n\t•\tThe accuracy of the test depends on the correct identification of participants and the integrity of the samples provided.\n\t•\tThis test cannot verify or confirm that a discreet or non-standard samples belongs to a specific person. The accuracy of the results depends solely on the authenticity and integrity of the material submitted by the client. Results only represent the genetic profile of the submitted material.\n\t•\tFor non-legal testing, results may not meet evidentiary requirements and are not admissible in court.\n\n1.5 Family Relationship Testing Limitations\n(Excludes Paternity, Maternity, and Twin Zygosity Testing)\n\nFamily relationship tests such as grandparentage, siblingship, avuncular (aunt or uncle), or other extended kinship analyses rely on statistical probability rather than a direct parent-child DNA comparison.\n\nBecause these tests evaluate genetic similarity among relatives rather than a direct biological relationship, results may be:\n• Inconclusive\n• Statistically weak\n• Unable to definitively confirm or exclude the claimed relationship\n\nThe probability of obtaining a conclusive result may be significantly reduced when key participants, such as the biological mother, are not included in the test. Whenever possible, Mile High DNA Testing strongly recommends including the biological mother to strengthen the statistical analysis and reduce the likelihood of inconclusive results.\n\nParticipants also understand and acknowledge the following additional limitations that may affect the outcome of family relationship testing:\n\nAbsence of the Alleged Parent\nWhen the alleged biological parent is unavailable for testing, the laboratory must rely on indirect statistical comparisons between relatives. These comparisons may produce lower probability values or inconclusive findings.\n\nClosely Related Alleged Fathers or Family Members\nIf the alleged father may be closely related to another potential biological father (such as a brother, cousin, or other close relative), the test may not be able to distinguish between those individuals. Additional testing or participation from additional relatives may be required to clarify results.\n\nLimited Participant Testing\nTests involving only one relative (for example, a single grandparent or single sibling) may produce weaker statistical conclusions than tests that include multiple relatives.\n\nThe laboratory determines the appropriate testing methodology, statistical calculations, and interpretation of results based on the participants provided and the scientific standards applicable to the relationship being tested.\n\nParticipants further acknowledge that Mile High DNA Testing relies on the accuracy of the information provided by clients regarding the identity and relationship of individuals being tested. Mile High DNA Testing does not independently verify biological relationships between participants. Any incorrect information, misidentification, or misrepresentation of relationships provided by participants may affect the interpretation of results, and Mile High DNA Testing shall not be responsible for conclusions drawn from inaccurate or incomplete information supplied by clients.\n\nDue to the statistical nature of family relationship testing, no refunds will be issued for results that are inconclusive, indeterminate, or unable to definitively confirm or exclude the relationship being tested.\n\n1.6 Results Distribution and Delivery\n\nResults will only be released to individuals who have\n\t•\tsigned this consent form and are listed as authorized recipients\n\t•\tbeen designated as authorized recipients\n\n1.7 Sample Viability and Timeliness\n\nAll required samples must be provided within 30 days of the initial collection\n\nAfter 30 days, samples may no longer be viable due to DNA degradation, and new collections may be required at the client’s expense. Mile High DNA Testing is not responsible for testing delays or inconclusive results caused by late, damaged, or contaminated samples. Non-viable samples (such as toothbrushes, hair, or other items) will still incur full Testing fees if analysis cannot be completed."
+    },
+    {
+      "id": "risks",
+      "title": "Section 2: Acknowledgment of Potential Risks and Benefits",
+      "body": "2.1 Potential Benefits\n\nThe potential benefits of this test include obtaining clarity on biological relationships for personal knowledge, resolving family questions, and providing evidence that may be used for legal matters such as child support, custody, inheritance claims, or immigration proceedings.\n\n2.2 CRITICAL: Potential Risks and Emotional Impact\n\nYou must carefully consider the potential risks, which can be significant and life-altering. By proceeding, you acknowledge and accept these risks:\n\t•\tPsychological and Emotional Risks: The results may reveal unexpected information, such as non-paternity or the existence of previously unknown relatives. This can cause significant stress, anxiety, depression, or identity confusion for you and your family members.\n\t•\tSocial and Familial Risks: The test results can permanently alter family relationships, leading to conflict, separation, or changes in social dynamics. It may impact inheritance rights and create legal disputes.\n\t•\tInformational Risks to Relatives: Your genetic information inherently contains information about your biological relatives (parents, children, siblings). Test results may reveal information about them that they have not consented to learn, potentially causing them distress."
+    },
+    {
+      "id": "prenatal",
+      "title": "Section 3: Additional Consent and Disclaimers for Non-Invasive Prenatal Paternity (NIPP) Testing",
+      "body": "3.1 Consent for Blood Draw (Phlebotomy)\n\nI voluntarily consent to have my blood drawn by a trained phlebotomist or licensed healthcare professional for the purpose of DNA testing. I understand and acknowledge that:\n\t•\tThe blood draw will be performed using sterile, single-use equipment.\n\t•\tA small amount of blood will be collected via venipuncture, typically from a vein in my arm.\n\t•\tThere are minor risks involved, such as bruising, soreness, dizziness, or fainting. The procedure is generally safe, and every effort will be made to minimize discomfort and risk.\n\t•\tNo more than two attempts per phlebotomist will be made to collect the sample. If unsuccessful, I may be referred to a medical provider or given the option to reschedule.\n3.2 Prenatal Test Disclaimers\n\t•\tPurpose Limitation: I understand that this blood draw is for DNA relationship testing purposes only and is not intended for medical diagnosis, treatment, or the assessment of fetal health or genetic abnormalities.\n\t•\tNot a Substitute for Medical Care: This test does not replace prenatal care from a qualified medical professional.\n\t•\tRisk of Inconclusive Results: In rare cases, testing may fail or yield inconclusive results due to factors such as insufficient fetal DNA in the mother's bloodstream. In such an event, the policy regarding inconclusive results in Section 8.8 of this agreement will apply."
+    },
+    {
+      "id": "privacy",
+      "title": "Section 4: Your Genetic Privacy and Data Governance",
+      "body": "4.1 Our Commitment to Your Privacy\n\nWe are committed to protecting the privacy and security of your personal and genetic information. We employ commercially reasonable security measures, including encryption, access controls, and the separation of personal identifiers from genetic data, to safeguard your information from unauthorized access or disclosure. Your information will be kept confidential and will not be disclosed to any third party without your explicit consent, except as required by law (e.g., a valid court order or subpoena) or as authorized by you in this agreement.\n\n4.2 IMPORTANT NOTICE: This Service is Not Covered by HIPAA\n\nYou must understand that Mile High DNA Testing is a direct-to-consumer (DTC) testing company and is not a \"covered entity\" or \"business associate\" under the federal Health Insurance Portability and Accountability Act (HIPAA). Therefore, the specific privacy and security rules of HIPAA do not apply to the services we provide or the data we handle. Your privacy is protected by other federal and state laws, including those enforced by the Federal Trade Commission (FTC), and our own policies as described in this document.\n\n4.3 Your Legal Protections (GINA and State Law)\n\n\t•\tFederal Law (GINA): A federal law called the Genetic Information Nondiscrimination Act (GINA) offers some protections. GINA generally prohibits health insurance companies from using your genetic information to determine eligibility or set premiums, and it prohibits employers (with 15 or more employees) from using your genetic information in decisions about hiring, firing, or promotions.\n\t•\tLimitations of GINA: GINA's protections are not absolute. They do not apply to life insurance, disability insurance, or long-term care insurance. These types of insurers may be able to ask for and use your genetic information in their underwriting decisions.\n\t•\tState and International Law Notice: You acknowledge that Mile High DNA Testing operates across the United States and internationally, and that data privacy and genetic testing laws can vary significantly by jurisdiction. For example, for residents of Colorado, state law provides additional protections. Under Colorado law, your genetic information is considered your unique personal property. It cannot be released to a third party for non-therapeutic purposes without your specific, written consent for that release. It is your responsibility to be aware of any specific rights or regulations that may apply in your state or country of residence.\n\n4.4 How We Handle Your Data and Biological Sample\n\n\t•\tRetention: Unless you provide consent for other uses, your biological sample will be securely stored by our laboratory partner and destroyed after a period of approximately 6 months following the issuance of your report. Your de-identified test data and case records will be securely retained for a minimum of 2 years for quality assurance purposes and as required by accreditation standards, after which they will be securely destroyed.\n\t•\tSecurity: We use technical and administrative safeguards to protect your data. However, no system is perfectly secure, and we cannot guarantee that a breach will not occur. In the event of a data breach involving your personal health information, we will comply with all applicable breach notification laws, including the FTC's Health Breach Notification Rule.\n\n4.5 Your Rights Regarding Your Data\n\nYou have the right to request access to your test results. You also have the right to request the destruction of your biological sample and identifiable data records after the initial testing and required retention period are complete. To exercise these rights, you must submit a formal written request to our Privacy Officer at Info@milehighndatesting.com or 975 N Lincoln St STE 205C Denver, CO 80203.\n\n4.6 Confidential Communication Preferences\n\nYou may specify your preferred method of communication, including whether you prefer to be contacted by email, phone, or text message. You may also specify frequency of communication. Mile High DNA Testing will make reasonable effort to honor your stated preferences for scheduling, appointment reminders, and general updates.\n\nOfficial test results will always be sent in their complete, unaltered form exactly as issued by the laboratory. Communication preferences do not alter the content, wording, or format of laboratory reports."
+    },
+    {
+      "id": "choices",
+      "title": "Section 5: YOUR CHOICES: Authorization for Secondary Uses of Your Data and Sample",
+      "body": "The following authorizations are entirely optional. Your decisions here will not affect the quality, accuracy, or delivery of the primary relational DNA test you have ordered. Please read each option carefully and check the box only if you give your explicit, voluntary consent."
+    },
+    {
+      "id": "authority",
+      "title": "Section 6: Participant Representations and Warranties",
+      "body": "6.1 Authority\n\nBy signing this agreement, you represent and warrant that:\n\t•\tYou are at least 18 years of age and are legally competent to make your own decisions.\n\t•\tYou have read (or have had read to you) and fully understand the terms of this agreement.\n\t•\tAll information you have provided to the Company is true and accurate to the best of your knowledge.\n\t•\tIf you are signing on behalf of a minor (under 18) or an adult who is legally incapacitated, you represent and warrant that you are the participant's parent, legal guardian, or other legally authorized representative and that you possess the full legal authority necessary to authorize DNA testing and the collection of a biological sample on that individual's behalf. You agree to provide documentation establishing your authority upon request.\n\t•\tYou are voluntarily participating in this testing and are not being coerced or forced to do so.\n\nMile High DNA Testing reserves the right to postpone or decline testing if the authority of a person providing consent on behalf of another participant cannot be reasonably established.\n\n6.2 Sample Authenticity Acknowledgement\n\nYou understand that the accuracy of any results depends on the authenticity and integrity of the sample.\n\t•\tMisinterpretation of sample origin\n\t•\tFraudulent submissions\n\t•\tIdentity errors\n\t•\tIncorrect information provided by participants"
+    },
+    {
+      "id": "disclaimers",
+      "title": "Section 7: General Disclaimers",
+      "body": "•\tNot a Medical Provider: Mile High DNA Testing provides DNA testing services only. We are not a medical provider, genetic counseling service, or law firm. It is solely your responsibility to manage the emotional, social, and legal consequences of the test results. We are not responsible for any emotional distress, legal action, or changes in personal relationships that may occur.\n\t•\tTurnaround Times are Estimates: All stated turnaround times are estimates and begin once all samples for a case have been received at the laboratory. While we strive to meet these estimates, delays may occur due to unforeseen laboratory circumstances or the need for additional testing to meet quality standards. You are not entitled to a refund or damages due to such delays.\n\t•\tInadequate Samples: The Company is not liable if results cannot be produced due to issues with sample quality or quantity (e.g., insufficient DNA). A re-collection may be required as per the policy in Section 8.9.\n\t•\tResults Release: Test results will only be released when all participants have submitted samples and full payment for the service has been received."
+    },
+    {
+      "id": "fees",
+      "title": "Section 8: Fees, Refund, and Cancellation Policy",
+      "body": "8.1 Schedule of Fees\n\nAll fees for services are listed in Exhibit A: Schedule of Services and Fees. By ordering a service, you agree to pay the listed price in full.\n\n8.2 All Sales Are Final\n\nAll purchases for DNA testing services are considered final. We do not offer refunds for any reason once a transaction has been completed, except as explicitly stated in this policy.\n\n8.3 Non-Refundable Deposit\n\nA non-refundable deposit is required to secure your appointment. This deposit will not be refunded under any condition if the appointment is not cancelled or rescheduled with at least 24-hour notice.\n\n8.4 Appointment Cancellations & Rescheduling\n\nIf you are unable to attend your scheduled appointment, you may request to reschedule with at least 48 business hours' notice, subject to availability. Cancellations with less than 48 business hours' notice or missed appointments will result in forfeiture of your deposit. Rescheduling requests are not guaranteed and may be subject to additional fees. For out-of-state oar third-party collections, the fee will reflect applicable coordination and collections costs and must be paid prior to rescheduling.\n\n8.5 Timeliness and Late Arrivals\n\nClients are expected to arrive on time. Arriving more than 15 minutes late may be considered a no-show and could require rescheduling, resulting in the forfeiture of your deposit.\n\n8.6 Missing or Non-Compliant Participants\n\nIf any required participant fails to attend, arrives late, or is non-compliant with collection procedures, the appointment may be canceled or rescheduled at your expense. No refunds will be issued for missed or incomplete appointments due to participant issues.\n\n8.7 Cancellation After Sample Collection\n\nOnce biological samples have been collected, the service is considered rendered. No cancellations or refunds are permitted after this point, regardless of whether testing has commenced.\n\n8.8 Inconclusive or Failed Results\n\nIn the rare case that test results are inconclusive or testing fails due to factors beyond our control (such as insufficient DNA), we may offer a re-collection and re-test. However, this is done at our sole and exclusive discretion. We do not owe, and you are not entitled to, a complimentary re-test or re-collection. No refunds will be issued for inconclusive or failed results.\n\nFor discreet or non-standard samples, the testing fee convers the attempt to extract DNA. No refunds or complimentary re-tests will be provided if:\n\t•\tDNA cannot be extracted\n\t•\tPartial profile is obtained\n\t•\tResults are inconclusive\n\t•\tThe sample is contaminated or degraded\n\t•\tThe sample is determined insufficient for analysis\n\n8.9 Additional DNA Collection\n\nIf additional DNA collection is required due to sample quality or other unforeseen issues, we will notify you. We may offer a re-collection, which in some cases may be at no additional charge. However, any offer of a re-collection is made at our sole and exclusive discretion. We do not owe, and you are not entitled to, a complimentary re-test or re-collection. Additional fees may apply, particularly if the need for re-collection is due to client non-compliance.\n\n8.10 Legal (Court-Admissible) Testing\n\nCourt-admissible testing requires strict adherence to chain-of-custody protocols. Failure to comply with documentation, identification, or procedural requirements may result in the invalidation of results, with no entitlement to a refund."
+    },
+    {
+      "id": "legal",
+      "title": "Section 9: Legal Agreement and Authorization",
+      "body": "9.1 Voluntary Participation and Right to Withdraw\n\nMy participation in this DNA test is completely voluntary. I have the right to withdraw my consent at any time before my sample has been received and processing has begun at the laboratory. To withdraw, I must provide written notice. If I withdraw before testing begins, I may be entitled to a partial refund, less the non-refundable deposit. Once testing has commenced, a refund cannot be issued, and the test will be completed and results reported to all consenting parties in the case.\n\n9.2 Special Requirements for Immigration Testing\n\nIf this test is for U.S. immigration purposes, I understand that strict AABB and government-mandated chain-of-custody procedures must be followed. Sample collection must be performed at an approved facility or U.S. Embassy/Consulate, and I must present valid government-issued photo identification. Our network of AABB-accredited partners can arrange for sample collection at approved sites across the United States and internationally to meet these requirements.\n\n9.3 Limitation of Liability\n\nI acknowledge and agree that the total liability of Mile High DNA Testing, its laboratory partners, employees, agents, and sample collectors, for any and all claims, losses, or damages arising out of or in any way related to the testing services—including but not limited to claims of negligence, breach of contract, or errors/omissions—shall not exceed the total amount paid by me for the test.\n\nMile High DNA Testing’s liability is strictly limited to the amount actually paid for the testing service only in the event that an error was made directly by Mile High DNA Testing in the handling, collection, or submission of samples.\n\nMile High DNA Testing is not liable for any errors, omissions, analysis interpretations, technical issues, or other actions performed by the independent AABB- accredited partner laboratory. Any concerns, disputes, or claims relating to laboratory processes, scientific methodology, analysis or results must be addressed directly with the laboratory, as they are solely responsible for all scientific testing procedures.\n\nYou further agree that Mile High DNA Testing is not responsible for, and shall be held harmless from, any consequences, decisions, actions, or outcomes arising form the results issued by the laboratory, including but not limited to personal, legal, medical, immigration, financial, relational, or emotional decisions made by you or any other party.\n\n9.4 Indemnification and Hold Harmless Agreement\n\nI agree to indemnify, defend, and hold harmless Mile High DNA Testing, its officers, agents, employees, laboratory partners, and representatives from any and all claims, liabilities, damages, losses, and expenses, including reasonable attorneys' fees and costs, arising from or related to: (a) my decision to participate in this testing; (b) my provision of a sample or information; (c) my consent on behalf of a minor or incapacitated person; (d) any disclosure or use of the test results by me or other participants; or (e) any unauthorized or unlawful collection of discreet samples. This obligation shall survive the completion or cancellation of the testing services.\n\n9.5 Governing Law, Dispute Resolution, and Arbitration\n\nThis agreement shall be governed by the laws of the State of Colorado. Any dispute, claim, or controversy arising out of or relating to this agreement or the services provided shall be determined by binding arbitration in Denver, Colorado. By signing this agreement, you acknowledge and agree to this binding arbitration provision and explicitly waive any right to a jury trial. The prevailing party in any such arbitration shall be entitled to recover its reasonable legal fees and costs associated with the dispute.\n\n9.6 Discreet Testing Liability\n\nYou accept full legal responsibility for discreet or non-standard samples you submit, including compliance with privacy and genetic-testing laws.\nMile High DNA Testing does not authorize or condone the collection of DNA from any person without lawful authority.\n\n9.7 Jurisdictional Responsibility\n\nClients outside Colorado are solely responsible for understanding any applicable laws in their jurisdiction relating to collection or testing of DNA samples."
+    },
+    {
+      "id": "fees-table",
+      "title": "Exhibit A: Schedule of Services and Fees",
+      "body": "•\tTurnaround Time (TAT) is an estimate, not a guarantee, measured in business days and begins once all samples for a case are received by the laboratory.\n\t•\tChain of Custody Price refers to legal, court-admissible testing. Non-Chain Price refers to non-legal, informational testing.\n\t•\tPrices are subject to change without notice.\n\nService Category\nService Name\nTAT (Days)\nChain of Custody Price ($)\nNon-Chain Price ($)\nBiological Relationship\n\nStandard Trio Paternity\n3-5\n399\n249/299\n\nMotherless Paternity\n3-5\n349\n199/249\n\nMaternity\n3-5\n369\n199/269\n\nSingle Grandparentage\n7-10\n499\n379\n\nGrandparentage\n7-10\n499\n379\n\nFull Siblingship\n7-10\n499\n379\n\nHalf Siblingship\n7-10\n499\n379\n\nFull Vs Half Siblingship\n7-10\n499\n379\n\nAvuncular\n7-10\n499\n349\n\nY-STR Test/MtDNA\n7-10\n349\n349\n\nZygosity (Twin Test)\n2\n374\n250\nPostmortem DNA\n\nPostmortem DNA Test (Blood Card)\n7-10\n650\n\nPostmortem on site DNA Collection\n7-10\n1099\n\nDNA Profiling & Banking\n\nDNA Profile STR\n2\n349\n250\n\nDNA Profile YSTR\n7-10\n449\n349\nAdditional Testing Services\n\nExtended Testing (Related Alleged Fathers)\n7-10\n100\n100\n\nAdditional Tested Party\nN/A\n200\n150\n\nSeparate Collection Appointments\n\n50/additional appt\n50/additional appt\n\nExpress Testing (Postnatal Paternity)\n2\n160\n160\n\nChain of Custody Documentation\nN/A\n150\nN/A\n\nNon-Legal Kit: in office professional collection by certified DNA collector\nN/A\n\n50\n\nNon-Legal Kit: Video call for DNA collection coaching\nN/A\n\n50\n\nNon-Legal Kit: Multi-City mailing (US Only)\n\nVaries\n\nMissed appointment by client or second party\n\n50 in HQ, 100 not in HQ\n50 in HQ, 100 not in HQ\nMobile Collection\n\nMobile Collection (Within 10 Miles of MHDNA Testing Headquarters)\nN/A\n150\n150\n\nExpedited Mobile Collection (same day)\nN/A\n175\n175\nPrenatal Testing\n\nAmnio & CVS Prenatal\n5\n499\n199\n\nNon-Invasive Prenatal (NIPP)\n7-10\n1799\n1599\n\nNon-Invasive Express Testing\n3-4\n250\n250\n\nAdditional NIPP Alleged Father\nN/A\n250\n250\n\nNon-Invasive Gender ID\nN/A\n200\n200\n\nNon-Invasive Prenatal (NIPP)-Twins\n6d/3 WKS\n2600/2400\n2400/2200\n\nNon-Invasive Prenatal (NIPP)- Discreet\n6d/3 WKS\nN/A\n1899/2099\n\nRetest & Recollection (due to low FFDNA)\n\n499\n499\nLifestyle Testing\n\nSkin Care DNA\n30\nN/A\n139\n\nHealthy Weight\n30\nN/A\n159\n\nFood and Pet Sensitivity\n45\nN/A\n139\n\nGPS Origins\n30\nN/A\n199\n\nPeekaboo Early Gender ID\n7-10\nN/A\n199\nForensic/Detection Testing\n\nSemen/Sperm Detection\n10\nN/A\n150\n\nDNA Detection Test\n10\nN/A\n250\n\nDNA Comparison Test\n3-5\nN/A\n250\nUnusual Sample Fees\n\nCategory A (e.g., toothbrush, clothing)\n5\n75\n200\n\nCategory B (e.g., blood stain, gum)\n5\n100\n150\n\nCategory C (e.g., bone, tissue)\n5\n125\n200\nPayment Plans\n\nLate Payment Fee\nN/A\n50\n50"
     }
   ],
   "acknowledgments": [
     {
-      "id": "identity_correct",
-      "text": "The full name and date of birth I entered are the identity details for this test.",
+      "id": "qc_research",
+      "text": "5.1 Use for Internal Quality Control, Validation, and Research (De-identified) I voluntarily authorize Mile High DNA Testing and its laboratory partners to retain and use my de-identified (anonymized) biological sample and genetic data for internal purposes. These purposes are limited to quality control, test validation, and internal research and development to improve testing services. My name and other personal identifying information will be removed.",
+      "required": false
+    },
+    {
+      "id": "law_enforcement",
+      "text": "5.2 Use for Law Enforcement or Governmental Purposes I voluntarily authorize Mile High DNA Testing to share my genetic data with law enforcement or other governmental agencies for the purposes of identifying human remains or in connection with a criminal investigation, if requested. • Please Note: Even without this consent, Mile High DNA Testing may be legally compelled to comply with a valid court order, subpoena, or search warrant. This consent provides authorization in other circumstances where legally permissible.",
+      "required": false
+    },
+    {
+      "id": "genealogy",
+      "text": "5.3 Inclusion in Genetic Genealogy Services I voluntarily authorize Mile High DNA Testing to include my genetic profile in a secure genetic genealogy database, which may be used to identify potential genetic relatives. I understand this may allow other users of the service to identify me as a potential relative.",
+      "required": false
+    },
+    {
+      "id": "read_form",
+      "text": "I have read this entire consent form, including all Exhibits, and have had the opportunity to ask questions.",
       "required": true
     },
     {
-      "id": "email_results",
-      "text": "I agree that my results may be sent to me by email as a secure link.",
-      "required": true,
-      "pendingAttorneyReview": true
+      "id": "understand_test",
+      "text": "I understand the purpose, procedures, benefits, risks, and limitations of this DNA test.",
+      "required": true
+    },
+    {
+      "id": "hipaa_gina",
+      "text": "I understand this test is not covered by HIPAA and I have read the notices regarding GINA and state law.",
+      "required": true
+    },
+    {
+      "id": "fees",
+      "text": "I have read and agree to the Fees, Refund, and Cancellation Policy.",
+      "required": true
+    },
+    {
+      "id": "consent_sample",
+      "text": "I voluntarily consent to the collection of my biological sample and the performance of DNA testing.",
+      "required": true
+    },
+    {
+      "id": "minor_chain",
+      "text": "If this is legal or chain-of-custody testing involving a minor, I understand that the consenting parent, legal guardian, or other legally authorized representative must satisfy the identification, consent, documentation, and chain-of-custody requirements described in this agreement before the minor's sample may be collected.",
+      "required": true
+    },
+    {
+      "id": "information_true",
+      "text": "I verify that the information I have provided is true and correct.",
+      "required": true
+    },
+    {
+      "id": "discreet",
+      "text": "I understand that if I choose a discreet or non-legal test, results are for informational use only, may not confirm the identity of the DNA source, and are not admissible in court. I accept full responsibility for the origin and use of any samples provided.",
+      "required": true
+    },
+    {
+      "id": "witnessed_label",
+      "text": "I witnessed the labeling of my sample collection kit with my correct personal information.",
+      "required": true
     }
   ],
-  "collectorAcknowledgment": {
-    "id": "witnessed",
-    "text": "I witnessed this signature, and the name and date of birth match the identity presented.",
-    "required": true
-  }
+  "testTypes": [
+    [
+      "paternity",
+      "Paternity"
+    ],
+    [
+      "maternity",
+      "Maternity"
+    ],
+    [
+      "siblingship",
+      "Siblingship"
+    ],
+    [
+      "grandparental",
+      "Grandparental"
+    ],
+    [
+      "nipp",
+      "Non-Invasive Prenatal Paternity"
+    ],
+    [
+      "immigration",
+      "Immigration"
+    ],
+    [
+      "lifestyle",
+      "Lifestyle"
+    ],
+    [
+      "discreet",
+      "Discreet"
+    ],
+    [
+      "other",
+      "Other"
+    ]
+  ]
 }

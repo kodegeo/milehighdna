@@ -153,10 +153,10 @@ export const adminCopy = {
       ["other", "Other"],
     ],
     templates: [
-      ["standard-en", "Identity confirmation, one person, English"],
-      ["children-en", "Identity confirmation, adult and child, English"],
-      ["standard-es", "Identity confirmation, one person, Spanish"],
-      ["children-es", "Several people, Spanish (not available yet)"],
+      ["standard-en", "Informed consent, one person, English"],
+      ["children-en", "Informed consent, more than one person, English"],
+      ["standard-es", "Informed consent, one person, Spanish"],
+      ["children-es", "Informed consent, more than one person, Spanish"],
     ],
   },
   es: {
@@ -313,10 +313,10 @@ export const adminCopy = {
       ["other", "Otro"],
     ],
     templates: [
-      ["standard-en", "Confirmación de identidad, una persona, inglés"],
-      ["children-en", "Confirmación de identidad, adulto y menor, inglés"],
-      ["standard-es", "Confirmación de identidad, una persona, español"],
-      ["children-es", "Varias personas, español (aún no disponible)"],
+      ["standard-en", "Consentimiento informado, una persona, inglés"],
+      ["children-en", "Consentimiento informado, más de una persona, inglés"],
+      ["standard-es", "Consentimiento informado, una persona, español"],
+      ["children-es", "Consentimiento informado, más de una persona, español"],
     ],
   },
 };

@@ -126,7 +126,10 @@ export async function openKiosk(req, res) {
   const scoped = await loadScopedForm(checked.token);
   if (scoped.error) return fail(res, scoped.status, scoped.error, scoped.message || scoped.error);
   const template = loadTemplate(scoped.form.template_id);
-  const customer = await supabase.from("customerdb").select("email, participant_count").eq("id", checked.token.customerId).maybeSingle();
+  let customer = await supabase.from("customerdb").select("email, participant_count, test_type").eq("id", checked.token.customerId).maybeSingle();
+  if (customer.error && /test_type/i.test(customer.error.message || "")) {
+    customer = await supabase.from("customerdb").select("email, participant_count").eq("id", checked.token.customerId).maybeSingle();
+  }
   if (customer.error) return fail(res, 500, "customer_unavailable", customer.error);
   const people = await supabase
     .from("participants")
@@ -137,6 +140,7 @@ export async function openKiosk(req, res) {
     template,
     participantCount: Number(customer.data?.participant_count) || 1,
     emailOnFile: Boolean(customer.data?.email),
+    testType: customer.data?.test_type || "",
     participants: (people.data || []).map((person) => ({
       printedName: `${person.first_name || ""} ${person.last_name || ""}`.trim(),
       dateOfBirth: person.date_of_birth || "",

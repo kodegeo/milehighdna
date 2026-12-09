@@ -31,15 +31,20 @@ function blankPerson(prefill) {
     month,
     day,
     biologicalSex: "",
+    email: "",
+    phone: "",
     acknowledgments: {},
     signaturePng: "",
     guardianName: "",
+    guardianRelationship: "",
+    guardianEmail: "",
+    guardianPhone: "",
     guardianAcks: {},
     guardianSignature: "",
   };
 }
 
-function signaturesFrom(people, collector) {
+function signaturesFrom(people, collector, testType) {
   const rows = [];
   people.forEach((person, index) => {
     const subjectKey = `person-${index + 1}`;
@@ -50,6 +55,9 @@ function signaturesFrom(people, collector) {
       printedName: person.printedName.trim(),
       dateOfBirth,
       biologicalSex: person.biologicalSex,
+      email: String(person.email || "").trim(),
+      phone: String(person.phone || "").trim(),
+      testType,
       acknowledgments: person.acknowledgments,
       signaturePng: person.signaturePng,
     });
@@ -58,6 +66,10 @@ function signaturesFrom(people, collector) {
         role: "guardian",
         forSubjectKey: subjectKey,
         printedName: person.guardianName.trim(),
+        relationship: String(person.guardianRelationship || "").trim(),
+        email: String(person.guardianEmail || "").trim(),
+        phone: String(person.guardianPhone || "").trim(),
+        testType,
         acknowledgments: person.guardianAcks,
         signaturePng: person.guardianSignature,
       });
@@ -66,6 +78,7 @@ function signaturesFrom(people, collector) {
   rows.push({
     role: "collector",
     printedName: collector.printedName.trim(),
+    testType,
     acknowledgments: collector.acknowledgments,
     signaturePng: collector.signaturePng,
   });
@@ -87,6 +100,8 @@ export default function KioskFlow() {
   const [pin, setPin] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [testType, setTestType] = useState("");
+  const [testTypeOther, setTestTypeOther] = useState("");
   const copy = kioskChrome(language);
   const step = steps[cursor] || steps[0];
 
@@ -118,6 +133,12 @@ export default function KioskFlow() {
         setTemplate(payload.template);
         setPeople(Array.from({ length: count }, (_, index) => blankPerson(payload.participants?.[index])));
         setSteps(buildKioskSteps(payload.template, count));
+        const known = (payload.template?.testTypes || []).find(([, label]) => String(label).toLowerCase() === String(payload.testType || "").trim().toLowerCase());
+        if (known) setTestType(known[0]);
+        else if (payload.testType) {
+          setTestType("other");
+          setTestTypeOther(payload.testType);
+        }
         setFinished(payload.status === "signed");
       })
       .catch(() => {
@@ -171,7 +192,7 @@ export default function KioskFlow() {
       navigate("/kiosk/consent", { replace: true });
       return;
     }
-    const signers = stripSignatures(signaturesFrom(people, collector));
+    const signers = stripSignatures(signaturesFrom(people, collector, ""));
     try {
       await kioskFetch("/draft", { signers });
     } catch {
@@ -223,6 +244,10 @@ export default function KioskFlow() {
 
   const goNext = () => {
     setMessage("");
+    if (step.kind === "testType" && (!testType || (testType === "other" && !testTypeOther.trim()))) {
+      setMessage("incomplete");
+      return;
+    }
     if (step.kind === "acks" && !acksComplete(ackItems, ackState)) return;
     if (step.kind === "details") {
       const dob = dobFromParts(person?.year, person?.month, person?.day);
@@ -236,7 +261,7 @@ export default function KioskFlow() {
           : withoutGuardianSteps(current, step.index)
       ));
     }
-    if (step.kind === "guardian" && !person?.guardianName?.trim()) {
+    if (step.kind === "guardian" && (!person?.guardianName?.trim() || !person?.guardianRelationship?.trim())) {
       setMessage("incomplete");
       return;
     }
@@ -257,8 +282,12 @@ export default function KioskFlow() {
     setCursor((value) => value + 1);
   };
 
+  const testLabel = testType === "other"
+    ? testTypeOther.trim()
+    : (template?.testTypes || []).find(([id]) => id === testType)?.[1] || "";
+
   const submit = async () => {
-    const signatures = signaturesFrom(people, collector);
+    const signatures = signaturesFrom(people, collector, testLabel);
     const errors = validateConsentSubmission(template, signatures);
     if (errors.length) {
       setMessage("incomplete");
@@ -266,7 +295,7 @@ export default function KioskFlow() {
     }
     setBusy(true);
     try {
-      await kioskFetch("/submit", { signatures });
+      await kioskFetch("/submit", { signatures, test_type: testLabel });
       setFinished(true);
       setCursor(steps.findIndex((item) => item.kind === "thanks"));
     } catch {
@@ -340,16 +369,37 @@ export default function KioskFlow() {
           </article>
         ) : null}
 
+        {step.kind === "testType" ? (
+          <div className="flex flex-1 flex-col gap-4">
+            <h1 className="text-2xl font-semibold">{copy.testType}</h1>
+            <p>{copy.testTypeHelp}</p>
+            <div className="flex flex-col gap-3">
+              {(template?.testTypes || []).map(([id, label]) => (
+                <button key={id} type="button" className={`${control} border text-left ${testType === id ? "bg-blue-700 text-white" : ""}`} onClick={() => setTestType(id)}>{label}</button>
+              ))}
+            </div>
+            {testType === "other" ? (
+              <label className="flex flex-col gap-2">
+                {copy.otherSpecify}
+                <input className={`${control} select-text border`} value={testTypeOther} onChange={(event) => setTestTypeOther(event.target.value)} onFocus={(event) => window.setTimeout(() => event.target.scrollIntoView({ block: "center" }), 300)} />
+              </label>
+            ) : null}
+          </div>
+        ) : null}
+
         {step.kind === "acks" ? (
           <div className="flex flex-1 flex-col gap-4">
-            {ackItems.map((item) => (
+            {ackItems.some((item) => !item.required) ? <h2 className="text-2xl font-semibold">{copy.optionalHeading}</h2> : null}
+            {ackItems.filter((item) => !item.required).map((item) => (
               <label key={item.id} className="flex items-start gap-3 text-lg">
-                <input
-                  type="checkbox"
-                  className="mt-1 h-11 w-11"
-                  checked={ackState?.[item.id] === true}
-                  onChange={() => toggleAck(item.id)}
-                />
+                <input type="checkbox" className="mt-1 h-11 w-11 shrink-0" checked={ackState?.[item.id] === true} onChange={() => toggleAck(item.id)} />
+                <span>{item.text}</span>
+              </label>
+            ))}
+            <h2 className="text-2xl font-semibold">{copy.requiredHeading}</h2>
+            {ackItems.filter((item) => item.required).map((item) => (
+              <label key={item.id} className="flex items-start gap-3 text-lg">
+                <input type="checkbox" className="mt-1 h-11 w-11 shrink-0" checked={ackState?.[item.id] === true} onChange={() => toggleAck(item.id)} />
                 <span>{item.text}</span>
               </label>
             ))}
@@ -364,7 +414,7 @@ export default function KioskFlow() {
             </label>
             <p className="text-lg">{copy.sex}</p>
             <div className="flex flex-col gap-3 sm:flex-row">
-              {[["female", copy.female], ["male", copy.male], ["unspecified", copy.unspecified]].map(([value, label]) => (
+              {[["female", copy.female], ["male", copy.male]].map(([value, label]) => (
                 <button key={value} type="button" className={`${control} flex-1 border ${person.biologicalSex === value ? "bg-blue-700 text-white" : ""}`} onClick={() => patchPerson({ biologicalSex: value })}>{label}</button>
               ))}
             </div>
@@ -390,6 +440,14 @@ export default function KioskFlow() {
                 </select>
               </label>
             </div>
+            <label className="flex flex-col gap-2 text-lg">
+              {copy.email}
+              <input inputMode="email" autoComplete="email" className={`${control} select-text border`} value={person.email} onChange={(event) => patchPerson({ email: event.target.value })} onFocus={(event) => window.setTimeout(() => event.target.scrollIntoView({ block: "center" }), 300)} />
+            </label>
+            <label className="flex flex-col gap-2 text-lg">
+              {copy.phone}
+              <input inputMode="tel" autoComplete="tel" className={`${control} select-text border`} value={person.phone} onChange={(event) => patchPerson({ phone: event.target.value })} onFocus={(event) => window.setTimeout(() => event.target.scrollIntoView({ block: "center" }), 300)} />
+            </label>
           </div>
         ) : null}
 
@@ -400,6 +458,18 @@ export default function KioskFlow() {
             <label className="flex flex-col gap-2">
               {copy.guardianName}
               <input className={`${control} select-text border`} value={person.guardianName} onChange={(event) => patchPerson({ guardianName: event.target.value })} onFocus={(event) => window.setTimeout(() => event.target.scrollIntoView({ block: "center" }), 300)} />
+            </label>
+            <label className="flex flex-col gap-2">
+              {copy.relationship}
+              <input className={`${control} select-text border`} value={person.guardianRelationship} onChange={(event) => patchPerson({ guardianRelationship: event.target.value })} onFocus={(event) => window.setTimeout(() => event.target.scrollIntoView({ block: "center" }), 300)} />
+            </label>
+            <label className="flex flex-col gap-2">
+              {copy.email}
+              <input inputMode="email" autoComplete="email" className={`${control} select-text border`} value={person.guardianEmail} onChange={(event) => patchPerson({ guardianEmail: event.target.value })} onFocus={(event) => window.setTimeout(() => event.target.scrollIntoView({ block: "center" }), 300)} />
+            </label>
+            <label className="flex flex-col gap-2">
+              {copy.phone}
+              <input inputMode="tel" autoComplete="tel" className={`${control} select-text border`} value={person.guardianPhone} onChange={(event) => patchPerson({ guardianPhone: event.target.value })} onFocus={(event) => window.setTimeout(() => event.target.scrollIntoView({ block: "center" }), 300)} />
             </label>
           </div>
         ) : null}

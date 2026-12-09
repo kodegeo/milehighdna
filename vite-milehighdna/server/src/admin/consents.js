@@ -72,7 +72,9 @@ export async function finishConsent(req, res, { customerId, template, signatures
     if (draft.error) return res.status(500).json({ error: "consent_save_failed", message: draft.error.message });
     consentId = draft.data.id;
   }
-  const text = renderConsentText(template, signatures);
+  const text = renderConsentText(template, signatures, {
+    testType: String(req.body?.test_type || "").trim(),
+  });
   const textHash = hashText(text);
   let pdf;
   try {
@@ -151,6 +153,10 @@ export async function finishConsent(req, res, { customerId, template, signatures
     .from("consent_forms")
     .update({
       status: "signed",
+      template_id: template.id,
+      template_version: template.version,
+      language: template.language,
+      party_mode: template.partyMode,
       signed_at: new Date().toISOString(),
       document_id: documentId,
       text_sha256: textHash,
