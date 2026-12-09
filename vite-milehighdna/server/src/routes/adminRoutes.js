@@ -2,6 +2,7 @@ import express from "express";
 import multer from "multer";
 import { requireAdmin } from "../admin/requireAdmin.js";
 import { createCustomer, getCustomer, listCustomers, updateCustomer } from "../admin/customers.js";
+import { createPayment } from "../admin/payments.js";
 import {
   downloadDocument,
   replaceDocument,
@@ -38,6 +39,7 @@ router.get("/customers", listCustomers);
 router.post("/customers", createCustomer);
 router.get("/customers/:id", getCustomer);
 router.patch("/customers/:id", updateCustomer);
+router.post("/customers/:id/payments", withFile(createPayment));
 
 router.post("/documents", withFile(uploadDocument));
 router.post("/documents/:id/download", downloadDocument);

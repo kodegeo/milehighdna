@@ -1,21 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AdminShell from "../AdminShell";
-import { adminFetch } from "../adminApi";
+import { adminFetch, formatAdminError } from "../adminApi";
+import CustomerForm from "../CustomerForm";
+import { emptyCustomer, prepareCustomerSubmit } from "../logic/customerForm";
 import { attentionLabel } from "../copy";
 import { useAdminPath } from "../useAdminPath";
-
-const emptyCustomer = {
-  first_name: "",
-  last_name: "",
-  email: "",
-  phone: "",
-  date_of_birth: "",
-  test_type: "",
-  customer_code: "",
-  access_code: "",
-  preferred_language: "en",
-};
 
 export default function CustomerListPage() {
   const navigate = useNavigate();
@@ -25,17 +15,21 @@ export default function CustomerListPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showAdd, setShowAdd] = useState(false);
+  const [hideTest, setHideTest] = useState(false);
   const [draft, setDraft] = useState(emptyCustomer);
 
-  const load = async (search) => {
+  const load = async (search, excludeTest = hideTest) => {
     setLoading(true);
     setError("");
     try {
-      const params = search ? `?q=${encodeURIComponent(search)}` : "";
-      const payload = await adminFetch(`/customers${params}`);
+      const params = new URLSearchParams();
+      if (search) params.set("q", search);
+      if (excludeTest) params.set("exclude_test", "1");
+      const queryString = params.toString();
+      const payload = await adminFetch(`/customers${queryString ? `?${queryString}` : ""}`);
       setCustomers(payload.customers || []);
     } catch (err) {
-      setError(err.code || t.failed);
+      setError(formatAdminError(err, t));
     } finally {
       setLoading(false);
     }
@@ -48,16 +42,21 @@ export default function CustomerListPage() {
   const create = async (event) => {
     event.preventDefault();
     setError("");
+    const prepared = prepareCustomerSubmit(draft, "create");
+    if (prepared.problems) {
+      setError(formatAdminError({ code: prepared.problems[0].code, detail: prepared.problems[0].detail }, t));
+      return;
+    }
     try {
       const created = await adminFetch("/customers", {
         method: "POST",
-        body: JSON.stringify(draft),
+        body: JSON.stringify(prepared.payload),
       });
       setShowAdd(false);
       setDraft(emptyCustomer);
       navigate(`${base}/customers/${created.id}`);
     } catch (err) {
-      setError(err.code || t.failed);
+      setError(formatAdminError(err, t));
     }
   };
 
@@ -98,43 +97,20 @@ export default function CustomerListPage() {
         </label>
         <button type="submit" className="bg-slate-800 text-white px-4 py-2 rounded">{t.searchButton}</button>
       </form>
+      <label className="flex items-center gap-2 text-sm text-slate-700 mb-4">
+        <input
+          type="checkbox"
+          checked={hideTest}
+          onChange={(event) => {
+            setHideTest(event.target.checked);
+            load(query, event.target.checked);
+          }}
+        />
+        {t.hideTest}
+      </label>
 
       {showAdd && (
-        <form onSubmit={create} className="bg-white rounded shadow p-4 mb-4 grid md:grid-cols-2 gap-3">
-          {[
-            ["first_name", t.firstName],
-            ["last_name", t.lastName],
-            ["email", t.email],
-            ["phone", t.phone],
-            ["customer_code", t.customerCode],
-            ["access_code", t.accessCode],
-            ["test_type", t.testType],
-          ].map(([name, label]) => (
-            <label key={name} className="text-sm text-slate-700">
-              {label}
-              <input
-                required={name === "first_name" || name === "last_name"}
-                value={draft[name]}
-                onChange={(event) => setDraft({ ...draft, [name]: event.target.value })}
-                className="mt-1 w-full border rounded px-3 py-2"
-              />
-            </label>
-          ))}
-          <label className="text-sm text-slate-700">
-            {t.dob}
-            <input type="date" value={draft.date_of_birth} onChange={(event) => setDraft({ ...draft, date_of_birth: event.target.value })} className="mt-1 w-full border rounded px-3 py-2" />
-          </label>
-          <label className="text-sm text-slate-700">
-            {t.languagePref}
-            <select value={draft.preferred_language} onChange={(event) => setDraft({ ...draft, preferred_language: event.target.value })} className="mt-1 w-full border rounded px-3 py-2">
-              <option value="en">English</option>
-              <option value="es">Español</option>
-            </select>
-          </label>
-          <div className="md:col-span-2">
-            <button type="submit" className="bg-blue-700 text-white px-4 py-2 rounded">{t.save}</button>
-          </div>
-        </form>
+        <CustomerForm t={t} draft={draft} onChange={setDraft} onSubmit={create} submitLabel={t.save} />
       )}
 
       {error && <p className="text-red-700 mb-3">{error}</p>}
@@ -159,6 +135,7 @@ export default function CustomerListPage() {
                     {customer.first_name} {customer.last_name}
                   </Link>
                   <p className="text-slate-500">{customer.customer_code || customer.email || customer.phone}</p>
+                  {customer.is_test && <p className="text-amber-800">{t.testRecord}</p>}
                 </td>
                 <td className="p-3">{statusLabel(customer.consent_status, "consent")}</td>
                 <td className="p-3">{statusLabel(customer.result_status, "result")}</td>

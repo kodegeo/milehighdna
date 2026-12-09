@@ -1,21 +1,60 @@
-import { randomUUID } from "crypto";
+import { randomBytes } from "crypto";
 import { supabase } from "../infrastructure/supabaseClient.js";
 import { attentionFlags } from "../../../src/admin/logic/needsAttention.js";
+import {
+  customerCodeForSave,
+  validateCustomerDraft,
+} from "../../../src/admin/logic/customerForm.js";
+import { paymentStanding } from "../../../src/admin/logic/payments.js";
 import { writeAudit } from "./audit.js";
 
-const CUSTOMER_COLUMNS = "id, first_name, last_name, email, phone, customer_code, access_code, date_of_birth, test_type, notes, preferred_language, mailing_address";
+const CUSTOMER_COLUMNS = "id, first_name, last_name, email, phone, customer_code, access_code, date_of_birth, test_type, notes, preferred_language, mailing_address, participant_count";
 
 function sanitizeSearch(value) {
   return String(value || "").replace(/[%_,()]/g, " ").trim().slice(0, 80);
 }
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function fail(res, status, code, cause) {
+  const message = typeof cause === "string" ? cause : cause?.message || code;
+  return res.status(status).json({ error: code, message });
+}
 
-function accessCodeValue(value, { generate } = {}) {
-  const text = String(value || "").trim();
-  if (!text) return generate ? randomUUID() : undefined;
-  if (!UUID_PATTERN.test(text)) return { error: "access_code_invalid" };
-  return text.toLowerCase();
+function likeExact(value) {
+  return String(value).replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+}
+
+async function codeTaken(code, exceptId) {
+  const { data, error } = await supabase
+    .from("customerdb")
+    .select("id, customer_code")
+    .ilike("customer_code", likeExact(code));
+  if (error) return { error };
+  const taken = (data || []).some((row) => String(row.id) !== String(exceptId || ""));
+  return { taken };
+}
+
+async function unusedCustomerCode() {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const code = customerCodeForSave({ customer_code: "" }, randomBytes(6));
+    const existing = await codeTaken(code);
+    if (existing.error) return { error: existing.error };
+    if (!existing.taken) return { code };
+  }
+  return { error: { message: "customer_code_unavailable" } };
+}
+
+function missingRelation(error, name) {
+  const message = error?.message || "";
+  return new RegExp(name, "i").test(message) && /schema cache|does not exist|could not find/i.test(message);
+}
+
+async function testFlags(ids) {
+  const flags = new Map();
+  if (!ids?.length) return flags;
+  const { data, error } = await supabase.from("customerdb").select("id, is_test").in("id", ids);
+  if (error) return flags;
+  (data || []).forEach((row) => flags.set(String(row.id), row.is_test === true));
+  return flags;
 }
 
 export async function listCustomers(req, res) {
@@ -43,7 +82,14 @@ export async function listCustomers(req, res) {
       })
     : rows;
 
-  const visible = filtered.slice(0, 100);
+  const hideTest = req.query.exclude_test === "1";
+  const flagged = await testFlags(filtered.map((customer) => customer.id));
+  const withFlags = filtered.map((customer) => ({
+    ...customer,
+    is_test: flagged.get(String(customer.id)) === true,
+  }));
+  const afterTest = hideTest ? withFlags.filter((customer) => !customer.is_test) : withFlags;
+  const visible = afterTest.slice(0, 100);
   const ids = visible.map((customer) => customer.id);
   let consents = [];
   let documents = [];
@@ -75,7 +121,7 @@ export async function listCustomers(req, res) {
     ) || legacy.some((row) => String(row.customer_id) === String(customer.id));
     return {
       ...customer,
-      participant_count: participants.filter((row) => String(row.customer_id) === String(customer.id)).length,
+      participants_on_file: participants.filter((row) => String(row.customer_id) === String(customer.id)).length,
       consent_status: customerConsents[0]?.status || "none",
       result_status: hasResult ? "on_file" : "none",
       attention: attentionFlags(customer, rows),
@@ -101,17 +147,22 @@ export async function getCustomer(req, res) {
   if (customerRes.error) return res.status(500).json({ error: "customer_unavailable" });
   if (!customerRes.data) return res.status(404).json({ error: "customer_not_found" });
 
-  const [participants, consents, documents, sends, audit, legacy] = await Promise.all([
+  const [participants, consents, documents, sends, audit, legacy, payments] = await Promise.all([
     supabase.from("participants").select("*").eq("customer_id", id),
     supabase.from("consent_forms").select("*").eq("customer_id", id).order("created_at", { ascending: false }),
     supabase.from("documents").select("*").eq("customer_id", id).order("uploaded_at", { ascending: false }),
     supabase.from("result_sends").select("*").eq("customer_id", id).order("sent_at", { ascending: false }),
     supabase.from("audit_log").select("id, user_id, action, target_table, target_id, created_at").eq("customer_id", String(id)).order("created_at", { ascending: false }).limit(100),
     supabase.from("resultsdb").select("id, file_path, created_at, uploaded_by").eq("customer_id", id).order("created_at", { ascending: false }),
+    supabase.from("payments").select("*").eq("customer_id", id).order("paid_at", { ascending: false }),
   ]);
 
   const failed = [participants, consents, documents, sends, audit, legacy].find((result) => result.error);
-  if (failed) return res.status(500).json({ error: "customer_unavailable" });
+  if (failed) return fail(res, 500, "customer_unavailable", failed.error);
+  const flags = await testFlags([id]);
+  const paymentMissing = missingRelation(payments.error, "payments");
+  if (payments.error && !paymentMissing) return fail(res, 500, "payments_unavailable", payments.error);
+  const paymentRows = paymentMissing ? [] : (payments.data || []);
 
   await writeAudit({
     userId: req.staffUser.id,
@@ -122,25 +173,38 @@ export async function getCustomer(req, res) {
   });
 
   res.json({
-    customer: customerRes.data,
+    customer: { ...customerRes.data, is_test: flags.get(String(id)) === true },
     participants: participants.data || [],
     consents: consents.data || [],
     documents: (documents.data || []).filter((row) => !row.deleted_at),
     sends: sends.data || [],
     audit: audit.data || [],
     legacyResults: legacy.data || [],
+    payments: paymentRows,
+    payment_status: paymentStanding(paymentRows),
+    payments_notice: paymentMissing ? payments.error.message : null,
   });
 }
 
 export async function createCustomer(req, res) {
   const body = req.body || {};
+  const problems = validateCustomerDraft(body, { mode: "create" });
+  if (problems.length) return fail(res, 400, problems[0].code, problems[0].detail || problems[0].code);
+
   const firstName = String(body.first_name || "").trim();
   const lastName = String(body.last_name || "").trim();
-  if (!firstName || !lastName) return res.status(400).json({ error: "name_required" });
+  let customerCode = customerCodeForSave(body, randomBytes(6));
+  if (!String(body.customer_code || "").trim()) {
+    const generated = await unusedCustomerCode();
+    if (generated.error) return fail(res, 500, "customer_code_unavailable", generated.error);
+    customerCode = generated.code;
+  } else {
+    const existing = await codeTaken(customerCode);
+    if (existing.error) return fail(res, 500, "customer_unavailable", existing.error);
+    if (existing.taken) return fail(res, 409, "customer_code_taken", `Customer code ${customerCode} is already in use.`);
+  }
 
-  const language = body.preferred_language === "es" ? "es" : body.preferred_language === "en" ? "en" : null;
-  const accessCode = accessCodeValue(body.access_code, { generate: true });
-  if (accessCode?.error) return res.status(400).json({ error: accessCode.error });
+  const language = body.preferred_language === "es" ? "es" : "en";
   const { data, error } = await supabase
     .from("customerdb")
     .insert({
@@ -149,17 +213,20 @@ export async function createCustomer(req, res) {
       email: body.email || null,
       phone: body.phone || null,
       test_type: body.test_type || null,
-      customer_code: body.customer_code || null,
-      access_code: accessCode,
+      customer_code: customerCode,
       date_of_birth: body.date_of_birth || null,
       notes: body.notes || null,
       mailing_address: body.mailing_address || null,
       preferred_language: language,
+      participant_count: Number(body.participant_count),
     })
-    .select("id")
+    .select("id, customer_code")
     .single();
 
-  if (error) return res.status(500).json({ error: "customer_create_failed" });
+  if (error) {
+    const taken = error.code === "23505" || /duplicate|unique/i.test(error.message || "");
+    return fail(res, taken ? 409 : 500, taken ? "customer_code_taken" : "customer_create_failed", error);
+  }
 
   const participants = Array.isArray(body.participants) ? body.participants : [];
   if (participants.length) {
@@ -190,34 +257,48 @@ export async function createCustomer(req, res) {
     customerId: data.id,
   });
 
-  res.status(201).json({ id: data.id });
+  res.status(201).json({ id: data.id, customer_code: data.customer_code });
 }
 
 export async function updateCustomer(req, res) {
   const { id } = req.params;
   const body = req.body || {};
+  const problems = validateCustomerDraft(body, { mode: "update" });
+  if (problems.length) return fail(res, 400, problems[0].code, problems[0].detail || problems[0].code);
+
   const patch = {};
   if ("notes" in body) patch.notes = body.notes || null;
   if ("preferred_language" in body) {
-    patch.preferred_language = body.preferred_language === "es" || body.preferred_language === "en"
-      ? body.preferred_language
-      : null;
+    patch.preferred_language = body.preferred_language === "es" ? "es" : "en";
   }
+  if ("first_name" in body) patch.first_name = String(body.first_name || "").trim();
+  if ("last_name" in body) patch.last_name = String(body.last_name || "").trim();
   if ("email" in body) patch.email = body.email || null;
   if ("phone" in body) patch.phone = body.phone || null;
   if ("test_type" in body) patch.test_type = body.test_type || null;
   if ("date_of_birth" in body) patch.date_of_birth = body.date_of_birth || null;
-  if ("customer_code" in body) patch.customer_code = body.customer_code || null;
-  if ("access_code" in body) {
-    const accessCode = accessCodeValue(body.access_code);
-    if (accessCode?.error) return res.status(400).json({ error: accessCode.error });
-    if (accessCode) patch.access_code = accessCode;
-  }
+  if ("participant_count" in body) patch.participant_count = Number(body.participant_count);
   if ("mailing_address" in body) patch.mailing_address = body.mailing_address || null;
-  if (!Object.keys(patch).length) return res.status(400).json({ error: "nothing_to_update" });
+  if ("customer_code" in body) {
+    let customerCode = String(body.customer_code || "").trim();
+    if (!customerCode) {
+      const generated = await unusedCustomerCode();
+      if (generated.error) return fail(res, 500, "customer_code_unavailable", generated.error);
+      customerCode = generated.code;
+    } else {
+      const existing = await codeTaken(customerCode, id);
+      if (existing.error) return fail(res, 500, "customer_unavailable", existing.error);
+      if (existing.taken) return fail(res, 409, "customer_code_taken", `Customer code ${customerCode} is already in use.`);
+    }
+    patch.customer_code = customerCode;
+  }
+  if (!Object.keys(patch).length) return fail(res, 400, "nothing_to_update", "nothing_to_update");
 
   const { error } = await supabase.from("customerdb").update(patch).eq("id", id);
-  if (error) return res.status(500).json({ error: "customer_update_failed" });
+  if (error) {
+    const taken = error.code === "23505" || /duplicate|unique/i.test(error.message || "");
+    return fail(res, taken ? 409 : 500, taken ? "customer_code_taken" : "customer_update_failed", error);
+  }
 
   await writeAudit({
     userId: req.staffUser.id,

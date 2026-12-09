@@ -11,6 +11,7 @@ Run the SQL yourself, in order, in the Supabase SQL editor for Mile High DNA DB.
 7. `supabase/migrations/20261209120600_07_storage_customer_files.sql`
 8. `supabase/migrations/20261209120700_08_rls_lockdown.sql`
 9. `supabase/migrations/20261209120800_09_drop_customerdb_is_admin.sql`
+10. `supabase/migrations/20261209121000_11_customer_form_and_payments.sql` — adds `participant_count` if needed, `is_test`, and the `payments` table. It marks customer code `TEST0001` with `is_test = true`. It does not delete that row. Reports should use `where is_test = false`.
 
 Each file ends with a verification query. Step 9 drops the `customerdb.is_admin` column. It does not delete customer rows.
 

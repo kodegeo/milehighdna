@@ -6,6 +6,7 @@ import { adminFetch } from "../adminApi";
 import { formCatalog } from "../formCatalog";
 import { isUnder18 } from "../logic/age";
 import { validateConsentSubmission } from "../logic/consent";
+import { consentTemplateId } from "../logic/customerForm";
 import { useAdminPath } from "../useAdminPath";
 
 function blankParticipant(person) {
@@ -29,6 +30,7 @@ export default function ConsentSigningPage() {
   const { base, t } = useAdminPath();
   const padRef = useRef(null);
   const [participants, setParticipants] = useState([]);
+  const [participantCount, setParticipantCount] = useState(1);
   const [templateId, setTemplateId] = useState("standard-en");
   const [selected, setSelected] = useState([]);
   const [phase, setPhase] = useState("setup");
@@ -42,7 +44,12 @@ export default function ConsentSigningPage() {
 
   useEffect(() => {
     adminFetch(`/customers/${id}`)
-      .then((payload) => setParticipants(payload.participants || []))
+      .then((payload) => {
+        const count = Number(payload.customer?.participant_count) || 1;
+        setParticipantCount(count);
+        setParticipants(payload.participants || []);
+        setTemplateId(consentTemplateId(count, payload.customer?.preferred_language));
+      })
       .catch((err) => setError(err.code || t.failed));
   }, [id]);
 
@@ -53,15 +60,17 @@ export default function ConsentSigningPage() {
     setSigners((rows) => rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
   };
 
+  const blockCount = template.partyMode === "single" ? 1 : Math.min(10, Math.max(1, participantCount));
+  const templateChoices = t.templates.filter(([value]) => (
+    participantCount > 1 ? value.startsWith("children-") : value.startsWith("standard-")
+  ));
+
   const begin = () => {
     if (template.unavailable) return;
     const chosen = participants.filter((person) => selected.includes(String(person.id)));
-    const people = (chosen.length ? chosen : [null]).map((person) => blankParticipant(person));
-    if (template.partyMode === "single") {
-      setSigners([people[0]]);
-    } else {
-      setSigners(people);
-    }
+    const source = chosen.length ? chosen : participants;
+    const people = Array.from({ length: blockCount }, (_, slot) => blankParticipant(source[slot]));
+    setSigners(people);
     setIndex(0);
     setStep("read");
     setPhase("sign");
@@ -237,8 +246,9 @@ export default function ConsentSigningPage() {
           <label className="block text-sm">
             {t.template}
             <select value={templateId} onChange={(event) => setTemplateId(event.target.value)} className="mt-1 w-full border rounded px-3 py-3 text-base">
-              {t.templates.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              {templateChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
+            <span className="block text-sm text-slate-500 mt-1">{t.participantCount}: {participantCount}</span>
           </label>
           {template.unavailable && <p className="bg-amber-50 border border-amber-200 p-3 rounded">{t.placeholder}</p>}
           {template.pendingAttorneyReview && <p className="text-amber-800 text-sm">{t.pendingReview}</p>}

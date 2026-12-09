@@ -17,53 +17,57 @@ async function uploadNewObject(path, buffer, mimeType) {
   });
 }
 
-export async function uploadDocument(req, res) {
-  const file = req.file;
-  const customerId = req.body.customer_id;
-  const docType = req.body.doc_type || "other";
-  if (!customerId) return res.status(400).json({ error: "customer_required" });
+export async function storeCustomerFile({
+  customerId,
+  participantId,
+  docType,
+  file,
+  userId,
+  notes,
+  source = "manual",
+}) {
+  if (!customerId) return { status: 400, error: "customer_required", message: "customer_required" };
   if (!DOC_TYPES.includes(docType) || docType === "consent_signed") {
-    return res.status(400).json({ error: "doc_type_invalid" });
+    return { status: 400, error: "doc_type_invalid", message: "doc_type_invalid" };
   }
-  if (!file) return res.status(400).json({ error: "file_required" });
+  if (!file) return { status: 400, error: "file_required", message: "file_required" };
 
-  const mimeType = file.mimetype;
-  const problem = isAllowedUpload(mimeType, file.size);
-  if (problem) return res.status(400).json({ error: problem });
+  const problem = isAllowedUpload(file.mimetype, file.size);
+  if (problem) return { status: 400, error: problem, message: problem };
 
-  const extension = extensionForMime(mimeType);
   const documentId = randomUUID();
   const version = 1;
-  const path = storagePath(customerId, documentId, version, extension);
+  const path = storagePath(customerId, documentId, version, extensionForMime(file.mimetype));
   const sha256 = createHash("sha256").update(file.buffer).digest("hex");
-
-  const uploaded = await uploadNewObject(path, file.buffer, mimeType);
-  if (uploaded.error) return res.status(500).json({ error: "upload_failed" });
+  const uploaded = await uploadNewObject(path, file.buffer, file.mimetype);
+  if (uploaded.error) {
+    return { status: 500, error: "upload_failed", message: uploaded.error.message || "upload_failed" };
+  }
 
   const { error } = await supabase.from("documents").insert({
     id: documentId,
     customer_id: customerId,
-    participant_id: req.body.participant_id || null,
+    participant_id: participantId || null,
     doc_type: docType,
     storage_path: path,
     original_filename: file.originalname,
-    mime_type: mimeType,
+    mime_type: file.mimetype,
     byte_size: file.size,
     sha256,
     version,
-    uploaded_by: req.staffUser.id,
-    source: "manual",
+    uploaded_by: userId,
+    source,
     visible_to_customer: false,
-    notes: req.body.notes || null,
+    notes: notes || null,
   });
 
   if (error) {
     await supabase.storage.from(BUCKET).remove([path]);
-    return res.status(500).json({ error: "document_save_failed" });
+    return { status: 500, error: "document_save_failed", message: error.message || "document_save_failed" };
   }
 
   await writeAudit({
-    userId: req.staffUser.id,
+    userId,
     action: "document.upload",
     targetTable: "documents",
     targetId: documentId,
@@ -71,7 +75,22 @@ export async function uploadDocument(req, res) {
     metadata: { doc_type: docType, version },
   });
 
-  res.status(201).json({ id: documentId });
+  return { id: documentId };
+}
+
+export async function uploadDocument(req, res) {
+  const saved = await storeCustomerFile({
+    customerId: req.body.customer_id,
+    participantId: req.body.participant_id,
+    docType: req.body.doc_type || "other",
+    file: req.file,
+    userId: req.staffUser.id,
+    notes: req.body.notes,
+  });
+  if (saved.error) {
+    return res.status(saved.status).json({ error: saved.error, message: saved.message });
+  }
+  res.status(201).json({ id: saved.id });
 }
 
 export async function replaceDocument(req, res) {
