@@ -25,6 +25,8 @@ const { signKioskToken, tokenAllows, verifyKioskToken } = require('../admin/logi
 const {
   acksComplete,
   buildKioskSteps,
+  detailsMissing,
+  firstDetailsGap,
   customerSafeText,
   dobFromParts,
   stripSignatures,
@@ -297,14 +299,18 @@ describe('staff admin rules', () => {
 
     const one = buildKioskSteps(template, 1);
     const three = buildKioskSteps(loadForm('children-en.json'), 3);
-    expect(one.filter((step) => step.kind === 'details')).toHaveLength(1);
-    expect(three.filter((step) => step.kind === 'details')).toHaveLength(3);
-    expect(one[one.length - 2].kind).toBe('review');
+    expect(one.map((step) => step.kind)).toEqual(['welcome', 'read', 'details', 'sign', 'thanks']);
+    expect(three.map((step) => step.kind)).toEqual(one.map((step) => step.kind));
+    expect(one.filter((step) => step.kind === 'section')).toHaveLength(0);
     expect(one[one.length - 1].kind).toBe('thanks');
     const detailsAt = one.findIndex((step) => step.kind === 'details');
     const withGuardian = withGuardianSteps(one, 0, detailsAt);
     expect(withGuardian[detailsAt + 1].kind).toBe('guardian');
-    expect(withGuardian[withGuardian.length - 3].role).toBe('collector');
+    const typed = { printedName: 'Test Name', biologicalSex: 'male', month: '09', year: '1993', day: '' };
+    expect(detailsMissing(typed)).toBe('day');
+    expect(detailsMissing({ ...typed, day: '06' })).toBe('');
+    expect(firstDetailsGap([typed])).toBe('0-day');
+    expect(firstDetailsGap([{ ...typed, day: '06' }])).toBe('');
 
     const draft = stripSignatures([{ printedName: 'Ana', signaturePng: 'data:image/png;base64,abc', guardianSignature: 'data:image/png;base64,def' }]);
     expect(draft[0].signaturePng).toBe('');

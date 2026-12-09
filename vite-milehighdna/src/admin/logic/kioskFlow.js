@@ -87,6 +87,19 @@ export function kioskChrome(language) {
     guardianName: es ? "Nombre del padre, madre o tutor" : "Parent or guardian full name",
     relationship: es ? "Relación con el participante" : "Relationship to the participant",
     signTitle: es ? "Firme en el recuadro" : "Sign in the box",
+    yourSignature: es ? "Su firma" : "Your signature",
+    guardianSign: es ? "Firma del padre, madre o tutor" : "Parent or guardian signature",
+    scrollHint: es ? "Desplácese hasta el final para continuar." : "Scroll to the bottom to continue.",
+    checkBoxes: es ? "Marque cada casilla al final para continuar." : "Check each box at the bottom to continue.",
+    stillMissing: es ? "Falta algo en este formulario." : "Something on this form is still missing.",
+    missingTest: es ? "Seleccione el tipo de prueba." : "Select a test type.",
+    missingName: es ? "Escriba el nombre completo." : "Enter the full name.",
+    missingSex: es ? "Elija el sexo asignado al nacer." : "Choose sex assigned at birth.",
+    missingMonth: es ? "Elija el mes de nacimiento." : "Choose a birth month.",
+    missingDay: es ? "Elija el día de nacimiento." : "Choose a birth day.",
+    missingYear: es ? "Elija el año de nacimiento." : "Choose a birth year.",
+    missingGuardian: es ? "Escriba el nombre del tutor y su relación." : "Enter the parent or guardian's name and relationship.",
+    personOf: (index, total) => (es ? `Persona ${index} de ${total}` : `Person ${index} of ${total}`),
     collectorTitle: es ? "Testigo / recolector de la muestra" : "Witness / sample collector",
     collectorBody: es ? "Esta persona firma al final, después de todos los demás." : "This person signs last, after everyone else.",
     reviewTitle: es ? "Revise quién firmó" : "Review who signed",
@@ -123,28 +136,50 @@ export function thankYouCopy(language, emailOnFile) {
   };
 }
 
-export function buildKioskSteps(template, count) {
-  const total = Math.min(10, Math.max(1, Number(count) || 1));
-  const steps = [{ id: "welcome", kind: "welcome" }];
-  (template?.sections || []).forEach((section, index) => {
-    steps.push({ id: `section-${section.id || index}`, kind: "section", section });
-  });
-  if (Array.isArray(template?.testTypes) && template.testTypes.length) {
-    steps.push({ id: "test-type", kind: "testType" });
+export function keepDay(year, month, day) {
+  if (!day) return "";
+  const max = daysInMonth(year, month);
+  const value = Number(day);
+  if (value < 1 || value > max) return "";
+  return String(value).padStart(2, "0");
+}
+
+export function detailsMissing(person, options = {}) {
+  if (options.askTestType && (!options.testType || (options.testType === "other" && !String(options.testTypeOther || "").trim()))) {
+    return "test";
   }
-  for (let index = 0; index < total; index += 1) {
-    steps.push({ id: `acks-${index}`, kind: "acks", index, role: "participant" });
-    steps.push({ id: `details-${index}`, kind: "details", index });
-    steps.push({ id: `sign-${index}`, kind: "sign", index, role: "participant" });
+  if (!String(person?.printedName || "").trim()) return "name";
+  if (!person?.biologicalSex) return "sex";
+  if (!person?.month) return "month";
+  if (!person?.year) return "year";
+  if (!dobFromParts(person?.year, person?.month, person?.day)) return "day";
+  if (options.guardian) {
+    if (!String(person?.guardianName || "").trim() || !String(person?.guardianRelationship || "").trim()) return "guardian";
   }
-  steps.push({ id: "collector", kind: "collector" });
-  if (template?.collectorAcknowledgment) {
-    steps.push({ id: "collector-acks", kind: "acks", role: "collector" });
+  return "";
+}
+
+export function firstDetailsGap(people, options = {}) {
+  if (options.askTestType && (!options.testType || (options.testType === "other" && !String(options.testTypeOther || "").trim()))) {
+    return "test";
   }
-  steps.push({ id: "collector-sign", kind: "sign", role: "collector" });
-  steps.push({ id: "review", kind: "review" });
-  steps.push({ id: "thanks", kind: "thanks" });
-  return steps;
+  for (let index = 0; index < (people || []).length; index += 1) {
+    const person = people[index];
+    const guardian = options.guardianFor ? options.guardianFor(person) === true : false;
+    const gap = detailsMissing(person, { guardian });
+    if (gap) return `${index}-${gap}`;
+  }
+  return "";
+}
+
+export function buildKioskSteps() {
+  return [
+    { id: "welcome", kind: "welcome" },
+    { id: "read", kind: "read" },
+    { id: "details", kind: "details" },
+    { id: "sign", kind: "sign" },
+    { id: "thanks", kind: "thanks" },
+  ];
 }
 
 export function withGuardianSteps(steps, index, cursor) {
