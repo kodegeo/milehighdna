@@ -1,14 +1,11 @@
-import { randomBytes } from "crypto";
 import { supabase } from "../infrastructure/supabaseClient.js";
 import { attentionFlags } from "../../../src/admin/logic/needsAttention.js";
-import {
-  customerCodeForSave,
-  validateCustomerDraft,
-} from "../../../src/admin/logic/customerForm.js";
+import { customerSearchText } from "../../../src/admin/logic/customerCode.js";
+import { validateCustomerDraft } from "../../../src/admin/logic/customerForm.js";
 import { paymentStanding } from "../../../src/admin/logic/payments.js";
 import { writeAudit } from "./audit.js";
 
-const CUSTOMER_COLUMNS = "id, first_name, last_name, email, phone, customer_code, access_code, date_of_birth, test_type, notes, preferred_language, mailing_address, participant_count";
+const CUSTOMER_COLUMNS = "id, first_name, last_name, email, phone, customer_code, access_code, external_case_number, date_of_birth, test_type, notes, preferred_language, mailing_address, participant_count";
 
 function sanitizeSearch(value) {
   return String(value || "").replace(/[%_,()]/g, " ").trim().slice(0, 80);
@@ -33,16 +30,6 @@ async function codeTaken(code, exceptId) {
   return { taken };
 }
 
-async function unusedCustomerCode() {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const code = customerCodeForSave({ customer_code: "" }, randomBytes(6));
-    const existing = await codeTaken(code);
-    if (existing.error) return { error: existing.error };
-    if (!existing.taken) return { code };
-  }
-  return { error: { message: "customer_code_unavailable" } };
-}
-
 function missingRelation(error, name) {
   const message = error?.message || "";
   return new RegExp(name, "i").test(message) && /schema cache|does not exist|could not find/i.test(message);
@@ -59,26 +46,26 @@ async function testFlags(ids) {
 
 export async function listCustomers(req, res) {
   const term = sanitizeSearch(req.query.q);
-  const { data: directory, error } = await supabase
+  let directoryResult = await supabase
     .from("customerdb")
     .select(CUSTOMER_COLUMNS)
     .order("id", { ascending: false })
     .limit(1000);
+  if (directoryResult.error && /external_case_number/i.test(directoryResult.error.message || "")) {
+    directoryResult = await supabase
+      .from("customerdb")
+      .select(CUSTOMER_COLUMNS.replace(", external_case_number", ""))
+      .order("id", { ascending: false })
+      .limit(1000);
+  }
+  const { data: directory, error } = directoryResult;
 
-  if (error) return res.status(500).json({ error: "customers_unavailable" });
+  if (error) return fail(res, 500, "customers_unavailable", error);
 
   const rows = directory || [];
   const filtered = term
     ? rows.filter((customer) => {
-        const haystack = [
-          customer.first_name,
-          customer.last_name,
-          customer.email,
-          customer.phone,
-          customer.customer_code,
-          customer.access_code,
-        ].join(" ").toLowerCase();
-        return haystack.includes(term.toLowerCase());
+        return customerSearchText(customer).includes(term.toLowerCase());
       })
     : rows;
 
@@ -143,8 +130,15 @@ export async function listCustomers(req, res) {
 
 export async function getCustomer(req, res) {
   const { id } = req.params;
-  const customerRes = await supabase.from("customerdb").select(CUSTOMER_COLUMNS).eq("id", id).maybeSingle();
-  if (customerRes.error) return res.status(500).json({ error: "customer_unavailable" });
+  let customerRes = await supabase.from("customerdb").select(CUSTOMER_COLUMNS).eq("id", id).maybeSingle();
+  if (customerRes.error && /external_case_number/i.test(customerRes.error.message || "")) {
+    customerRes = await supabase
+      .from("customerdb")
+      .select(CUSTOMER_COLUMNS.replace(", external_case_number", ""))
+      .eq("id", id)
+      .maybeSingle();
+  }
+  if (customerRes.error) return fail(res, 500, "customer_unavailable", customerRes.error);
   if (!customerRes.data) return res.status(404).json({ error: "customer_not_found" });
 
   const [participants, consents, documents, sends, audit, legacy, payments] = await Promise.all([
@@ -187,23 +181,14 @@ export async function getCustomer(req, res) {
 }
 
 export async function createCustomer(req, res) {
-  const body = req.body || {};
+  const body = { ...(req.body || {}) };
+  delete body.customer_code;
+  delete body.access_code;
   const problems = validateCustomerDraft(body, { mode: "create" });
   if (problems.length) return fail(res, 400, problems[0].code, problems[0].detail || problems[0].code);
 
   const firstName = String(body.first_name || "").trim();
   const lastName = String(body.last_name || "").trim();
-  let customerCode = customerCodeForSave(body, randomBytes(6));
-  if (!String(body.customer_code || "").trim()) {
-    const generated = await unusedCustomerCode();
-    if (generated.error) return fail(res, 500, "customer_code_unavailable", generated.error);
-    customerCode = generated.code;
-  } else {
-    const existing = await codeTaken(customerCode);
-    if (existing.error) return fail(res, 500, "customer_unavailable", existing.error);
-    if (existing.taken) return fail(res, 409, "customer_code_taken", `Customer code ${customerCode} is already in use.`);
-  }
-
   const language = body.preferred_language === "es" ? "es" : "en";
   const { data, error } = await supabase
     .from("customerdb")
@@ -213,10 +198,10 @@ export async function createCustomer(req, res) {
       email: body.email || null,
       phone: body.phone || null,
       test_type: body.test_type || null,
-      customer_code: customerCode,
       date_of_birth: body.date_of_birth || null,
       notes: body.notes || null,
       mailing_address: body.mailing_address || null,
+      external_case_number: String(body.external_case_number || "").trim() || null,
       preferred_language: language,
       participant_count: Number(body.participant_count),
     })
@@ -226,6 +211,9 @@ export async function createCustomer(req, res) {
   if (error) {
     const taken = error.code === "23505" || /duplicate|unique/i.test(error.message || "");
     return fail(res, taken ? 409 : 500, taken ? "customer_code_taken" : "customer_create_failed", error);
+  }
+  if (!data?.customer_code) {
+    return fail(res, 500, "customer_code_unavailable", "The database did not assign a customer code. Run the customer code migration.");
   }
 
   const participants = Array.isArray(body.participants) ? body.participants : [];
@@ -279,18 +267,20 @@ export async function updateCustomer(req, res) {
   if ("date_of_birth" in body) patch.date_of_birth = body.date_of_birth || null;
   if ("participant_count" in body) patch.participant_count = Number(body.participant_count);
   if ("mailing_address" in body) patch.mailing_address = body.mailing_address || null;
+  if ("external_case_number" in body) patch.external_case_number = String(body.external_case_number || "").trim() || null;
+  let previousCode = null;
   if ("customer_code" in body) {
-    let customerCode = String(body.customer_code || "").trim();
-    if (!customerCode) {
-      const generated = await unusedCustomerCode();
-      if (generated.error) return fail(res, 500, "customer_code_unavailable", generated.error);
-      customerCode = generated.code;
-    } else {
+    const customerCode = String(body.customer_code || "").trim();
+    if (!customerCode) return fail(res, 400, "customer_code_required", "customer_code_required");
+    const current = await supabase.from("customerdb").select("customer_code").eq("id", id).maybeSingle();
+    if (current.error) return fail(res, 500, "customer_unavailable", current.error);
+    previousCode = current.data?.customer_code || null;
+    if (customerCode !== previousCode) {
       const existing = await codeTaken(customerCode, id);
       if (existing.error) return fail(res, 500, "customer_unavailable", existing.error);
       if (existing.taken) return fail(res, 409, "customer_code_taken", `Customer code ${customerCode} is already in use.`);
+      patch.customer_code = customerCode;
     }
-    patch.customer_code = customerCode;
   }
   if (!Object.keys(patch).length) return fail(res, 400, "nothing_to_update", "nothing_to_update");
 
@@ -300,13 +290,17 @@ export async function updateCustomer(req, res) {
     return fail(res, taken ? 409 : 500, taken ? "customer_code_taken" : "customer_update_failed", error);
   }
 
+  const codeChanged = patch.customer_code && patch.customer_code !== previousCode;
   await writeAudit({
     userId: req.staffUser.id,
-    action: "customer.update",
+    action: codeChanged ? "customer_code.change" : "customer.update",
     targetTable: "customerdb",
     targetId: id,
     customerId: id,
-    metadata: { fields: Object.keys(patch) },
+    metadata: {
+      fields: Object.keys(patch),
+      ...(codeChanged ? { previous_customer_code: previousCode, customer_code: patch.customer_code } : {}),
+    },
   });
 
   res.json({ ok: true });

@@ -110,7 +110,7 @@ export default function CustomerListPage() {
       </label>
 
       {showAdd && (
-        <CustomerForm t={t} draft={draft} onChange={setDraft} onSubmit={create} submitLabel={t.save} />
+        <CustomerForm t={t} draft={draft} onChange={setDraft} onSubmit={create} submitLabel={t.save} lockCode />
       )}
 
       {error && <p className="text-red-700 mb-3">{error}</p>}

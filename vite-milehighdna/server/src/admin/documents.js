@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "crypto";
 import { supabase } from "../infrastructure/supabaseClient.js";
+import { denverStamp, resultStorageName } from "../../../src/admin/logic/customerCode.js";
 import { extensionForMime, isAllowedUpload } from "../../../src/admin/logic/files.js";
 import { writeAudit } from "./audit.js";
 
@@ -37,7 +38,28 @@ export async function storeCustomerFile({
 
   const documentId = randomUUID();
   const version = 1;
-  const path = storagePath(customerId, documentId, version, extensionForMime(file.mimetype));
+  const extension = extensionForMime(file.mimetype);
+  let fileName = `${version}.${extension}`;
+  let originalName = file.originalname;
+  if (docType === "result") {
+    const customer = await supabase.from("customerdb").select("customer_code, test_type").eq("id", customerId).maybeSingle();
+    if (customer.error) return { status: 500, error: "customer_unavailable", message: customer.error.message || "customer_unavailable" };
+    if (!customer.data?.customer_code) {
+      return { status: 400, error: "customer_code_required", message: "This customer has no customer code yet." };
+    }
+    fileName = resultStorageName({
+      customerCode: customer.data.customer_code,
+      testType: customer.data.test_type,
+      stamp: denverStamp(),
+      documentId,
+      version,
+      extension,
+    });
+    originalName = fileName;
+  }
+  const path = docType === "result"
+    ? `customers/${customerId}/${documentId}/${fileName}`
+    : storagePath(customerId, documentId, version, extension);
   const sha256 = createHash("sha256").update(file.buffer).digest("hex");
   const uploaded = await uploadNewObject(path, file.buffer, file.mimetype);
   if (uploaded.error) {
@@ -50,7 +72,7 @@ export async function storeCustomerFile({
     participant_id: participantId || null,
     doc_type: docType,
     storage_path: path,
-    original_filename: file.originalname,
+    original_filename: originalName,
     mime_type: file.mimetype,
     byte_size: file.size,
     sha256,
@@ -110,7 +132,25 @@ export async function replaceDocument(req, res) {
 
   const extension = extensionForMime(file.mimetype);
   const version = Number(existing.version || 1) + 1;
-  const path = storagePath(existing.customer_id, existing.id, version, extension);
+  let path = storagePath(existing.customer_id, existing.id, version, extension);
+  let originalName = file.originalname;
+  if (existing.doc_type === "result") {
+    const customer = await supabase.from("customerdb").select("customer_code, test_type").eq("id", existing.customer_id).maybeSingle();
+    if (customer.error) return res.status(500).json({ error: "customer_unavailable", message: customer.error.message });
+    if (!customer.data?.customer_code) {
+      return res.status(400).json({ error: "customer_code_required", message: "This customer has no customer code yet." });
+    }
+    const fileName = resultStorageName({
+      customerCode: customer.data.customer_code,
+      testType: customer.data.test_type,
+      stamp: denverStamp(),
+      documentId: existing.id,
+      version,
+      extension,
+    });
+    path = `customers/${existing.customer_id}/${existing.id}/${fileName}`;
+    originalName = fileName;
+  }
   const sha256 = createHash("sha256").update(file.buffer).digest("hex");
   const uploaded = await uploadNewObject(path, file.buffer, file.mimetype);
   if (uploaded.error) return res.status(500).json({ error: "upload_failed" });
@@ -119,7 +159,7 @@ export async function replaceDocument(req, res) {
     .from("documents")
     .update({
       storage_path: path,
-      original_filename: file.originalname,
+      original_filename: originalName,
       mime_type: file.mimetype,
       byte_size: file.size,
       sha256,

@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function CustomerForm({ t, draft, onChange, onSubmit, submitLabel }) {
+export default function CustomerForm({ t, draft, onChange, onSubmit, submitLabel, lockCode = false }) {
   const set = (name, value) => onChange({ ...draft, [name]: value });
 
   return (
@@ -11,7 +11,6 @@ export default function CustomerForm({ t, draft, onChange, onSubmit, submitLabel
         ["email", t.email, false],
         ["phone", t.phone, false],
         ["test_type", t.testType, false],
-        ["customer_code", t.customerCode, false],
       ].map(([name, label, required]) => (
         <label key={name} className="text-sm text-slate-700">
           {label}
@@ -21,9 +20,27 @@ export default function CustomerForm({ t, draft, onChange, onSubmit, submitLabel
             onChange={(event) => set(name, event.target.value)}
             className="mt-1 w-full border rounded px-3 py-2"
           />
-          {name === "customer_code" && <span className="block text-xs text-slate-500 mt-1">{t.customerCodeHelp}</span>}
         </label>
       ))}
+      <label className="text-sm text-slate-700">
+        {t.customerCode}
+        <input
+          readOnly={lockCode}
+          value={draft.customer_code}
+          onChange={(event) => set("customer_code", event.target.value)}
+          className={`mt-1 w-full border rounded px-3 py-2 ${lockCode ? "bg-slate-50" : ""}`}
+        />
+        <span className="block text-xs text-slate-500 mt-1">{lockCode ? t.codeAssignedOnSave : t.codeTypoHelp}</span>
+      </label>
+      <label className="text-sm text-slate-700">
+        {t.externalCaseNumber}
+        <input
+          value={draft.external_case_number || ""}
+          onChange={(event) => set("external_case_number", event.target.value)}
+          className="mt-1 w-full border rounded px-3 py-2"
+        />
+        <span className="block text-xs text-slate-500 mt-1">{t.externalCaseHelp}</span>
+      </label>
       <label className="text-sm text-slate-700">
         {t.participantCount}
         <input
@@ -75,7 +92,6 @@ export default function CustomerForm({ t, draft, onChange, onSubmit, submitLabel
           className="mt-1 w-full border rounded px-3 py-2 min-h-24"
         />
       </label>
-      <p className="md:col-span-2 text-sm text-slate-600">{t.accessCodeFormNote}</p>
       <div className="md:col-span-2">
         <button type="submit" className="bg-blue-700 text-white px-4 py-2 rounded">{submitLabel}</button>
       </div>

@@ -1,5 +1,4 @@
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export function dobDerivedCode(dob) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dob || "").trim());
@@ -10,21 +9,6 @@ export function dobDerivedCode(dob) {
 export function isDobDerivedCode(code, dob) {
   const derived = dobDerivedCode(dob);
   return Boolean(derived && String(code || "").trim() === derived);
-}
-
-export function generateCustomerCode(bytes) {
-  if (!bytes || bytes.length < 6) throw new Error("bytes_required");
-  let code = "MH";
-  for (let index = 0; index < 6; index += 1) {
-    code += CODE_ALPHABET[bytes[index] % CODE_ALPHABET.length];
-  }
-  return code;
-}
-
-export function customerCodeForSave(draft, bytes) {
-  const typed = String(draft?.customer_code || "").trim();
-  if (typed) return typed;
-  return generateCustomerCode(bytes);
 }
 
 export function validateCustomerDraft(draft, { mode = "create" } = {}) {
@@ -55,15 +39,18 @@ export function validateCustomerDraft(draft, { mode = "create" } = {}) {
   }
 
   const code = String(draft?.customer_code || "").trim();
-  if (isDobDerivedCode(code, draft?.date_of_birth)) {
+  if (mode !== "create" && isDobDerivedCode(code, draft?.date_of_birth)) {
     errors.push({ code: "customer_code_from_dob", detail: code });
+  }
+  if (mode !== "create" && "customer_code" in (draft || {}) && !code) {
+    errors.push({ code: "customer_code_required" });
   }
 
   return errors;
 }
 
-export function customerPayload(draft) {
-  return {
+export function customerPayload(draft, { mode = "create" } = {}) {
+  const payload = {
     first_name: String(draft?.first_name || "").trim(),
     last_name: String(draft?.last_name || "").trim(),
     email: String(draft?.email || "").trim(),
@@ -73,9 +60,11 @@ export function customerPayload(draft) {
     participant_count: Number(draft?.participant_count),
     mailing_address: String(draft?.mailing_address || "").trim(),
     preferred_language: draft?.preferred_language === "es" ? "es" : "en",
-    customer_code: String(draft?.customer_code || "").trim(),
+    external_case_number: String(draft?.external_case_number || "").trim(),
     notes: String(draft?.notes || ""),
   };
+  if (mode !== "create") payload.customer_code = String(draft?.customer_code || "").trim();
+  return payload;
 }
 
 export const emptyCustomer = {
@@ -89,6 +78,7 @@ export const emptyCustomer = {
   mailing_address: "",
   preferred_language: "en",
   customer_code: "",
+  external_case_number: "",
   notes: "",
 };
 
@@ -104,6 +94,7 @@ export function draftFromCustomer(customer) {
     mailing_address: customer.mailing_address || "",
     preferred_language: customer.preferred_language === "es" ? "es" : "en",
     customer_code: customer.customer_code || "",
+    external_case_number: customer.external_case_number || "",
     notes: customer.notes || "",
   };
 }
@@ -111,7 +102,7 @@ export function draftFromCustomer(customer) {
 export function prepareCustomerSubmit(draft, mode) {
   const problems = validateCustomerDraft(draft, { mode });
   if (problems.length) return { problems };
-  return { payload: customerPayload(draft) };
+  return { payload: customerPayload(draft, { mode }) };
 }
 
 export function consentTemplateId(participantCount, language) {

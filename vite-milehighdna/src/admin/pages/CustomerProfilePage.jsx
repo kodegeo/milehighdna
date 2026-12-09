@@ -219,11 +219,7 @@ export default function CustomerProfilePage() {
           {customer.is_test && <p className="text-amber-800 text-sm">{t.testRecord}</p>}
           <p className="text-slate-600">{customer.email} {customer.phone}</p>
           <p className="text-slate-600">{t.customerCode}: {customer.customer_code || "—"}</p>
-          <label className="block text-sm text-slate-600 mt-2">
-            {t.accessCode}
-            <input readOnly value={customer.access_code || ""} className="mt-1 w-full max-w-md border rounded px-3 py-2 bg-slate-50 font-mono text-xs" />
-            <span className="block text-xs text-slate-500 mt-1">{t.accessCodeHelp}</span>
-          </label>
+          <p className="text-slate-600">{t.externalCaseNumber}: {customer.external_case_number || "—"}</p>
           <p className="text-slate-600">{t.address}: {customer.mailing_address || "—"}</p>
           <p className="text-slate-600">{t.dob}: {customer.date_of_birth || "—"} · {t.testType}: {customer.test_type || "—"} · {t.participantCount}: {customer.participant_count || "—"}</p>
           <p className="mt-1">

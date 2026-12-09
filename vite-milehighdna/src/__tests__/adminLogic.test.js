@@ -7,13 +7,17 @@ const { buildResultEmail, subjectIsSafe } = require('../admin/logic/emailCopy');
 const { renderConsentText, templateUsable, validateConsentSubmission } = require('../admin/logic/consent');
 const { hashText } = require('../admin/logic/hashText');
 const {
-  customerCodeForSave,
   customerPayload,
   dobDerivedCode,
   isDobDerivedCode,
   validateCustomerDraft,
   consentTemplateId,
 } = require('../admin/logic/customerForm');
+const {
+  allocateCustomerCodes,
+  customerSearchText,
+  resultStorageName,
+} = require('../admin/logic/customerCode');
 const { dollarsToCents, moneyReceivedCents, paymentStanding, validatePaymentDraft } = require('../admin/logic/payments');
 
 const formsDir = path.resolve(__dirname, '../forms');
@@ -113,15 +117,22 @@ describe('staff admin rules', () => {
     expect(hashText(text)).toHaveLength(64);
   });
 
-  test('customer codes are not copied from the date of birth, and a non-UUID access code is refused', () => {
-    expect(dobDerivedCode('1990-01-01')).toBe('990-01-01');
-    expect(isDobDerivedCode('990-01-01', '1990-01-01')).toBe(true);
-    const generated = customerCodeForSave(
-      { customer_code: '', date_of_birth: '1990-01-01' },
-      Uint8Array.from([1, 2, 3, 4, 5, 6])
+  test('new customer codes are sequential, unique, and not taken from personal details', () => {
+    const { readFileSync } = require('fs');
+    const codes = allocateCustomerCodes(2026, 3);
+    expect(codes).toEqual(['MH-2026-0001', 'MH-2026-0002', 'MH-2026-0003']);
+    expect(new Set(codes).size).toBe(3);
+    expect(codes.join(' ')).not.toMatch(/lopez|1990-01-01|555/);
+
+    const migration = readFileSync(
+      path.join(__dirname, '../../supabase/migrations/20261209122000_12_customer_code_sequence.sql'),
+      'utf8'
     );
-    expect(generated).not.toBe('990-01-01');
-    expect(generated.startsWith('MH')).toBe(true);
+    expect(migration).toMatch(/add constraint customerdb_customer_code_key unique \(customer_code\)/);
+    expect(migration).toMatch(/lpad\(issued::text, 4, '0'\)/);
+    expect(migration).not.toMatch(/update\s+public\.customerdb\s+set\s+customer_code/i);
+    expect(migration).not.toMatch(/set\s+external_case_number\s*=/i);
+    expect(migration).toMatch(/existing_codes_outside_new_format/);
 
     const draft = {
       first_name: 'ZZ',
@@ -129,16 +140,48 @@ describe('staff admin rules', () => {
       participant_count: 1,
       date_of_birth: '1990-01-01',
       customer_code: '990-01-01',
-      access_code: 'TEST0001',
+      external_case_number: 'DDC-100',
     };
-    const problems = validateCustomerDraft(draft);
-    expect(problems.map((item) => item.code)).toEqual(['access_code_invalid', 'customer_code_from_dob']);
-    expect(customerPayload(draft).access_code).toBeUndefined();
-    expect(validateCustomerDraft({ ...draft, customer_code: 'TEST0001', access_code: undefined }).map((item) => item.code)).toEqual([]);
-    expect(validateCustomerDraft({ ...draft, customer_code: '', access_code: '', participant_count: 0 })[0].code).toBe('participant_count_invalid');
-    expect(validateCustomerDraft({ ...draft, customer_code: '', access_code: '', participant_count: 11 })[0].code).toBe('participant_count_invalid');
+    expect(customerPayload(draft, { mode: 'create' }).customer_code).toBeUndefined();
+    expect(customerPayload(draft, { mode: 'create' }).external_case_number).toBe('DDC-100');
+    expect(validateCustomerDraft(draft, { mode: 'update' }).map((item) => item.code)).toContain('customer_code_from_dob');
+    expect(dobDerivedCode('1990-01-01')).toBe('990-01-01');
+    expect(isDobDerivedCode('990-01-01', '1990-01-01')).toBe(true);
     expect(consentTemplateId(1, 'es')).toBe('standard-es');
     expect(consentTemplateId(3, 'en')).toBe('children-en');
+  });
+
+  test('search finds an external case number and result names omit personal details', () => {
+    const customer = {
+      first_name: 'Ana',
+      last_name: 'Lopez',
+      email: 'ana@example.com',
+      phone: '555-0100',
+      customer_code: 'TEST0001',
+      external_case_number: 'DDC-4481',
+      access_code: 'hidden-access-code',
+      date_of_birth: '1990-01-01',
+    };
+    expect(customerSearchText(customer).includes('ddc-4481')).toBe(true);
+    expect(customerSearchText(customer).includes('test0001')).toBe(true);
+    expect(customerSearchText(customer).includes('hidden-access-code')).toBe(false);
+
+    const fileName = resultStorageName({
+      customerCode: 'MH-2026-0001',
+      testType: 'Paternity',
+      stamp: '20261209',
+      documentId: 'abc',
+    });
+    expect(fileName).toBe('MH-2026-0001_paternity_20261209_abc.pdf');
+    expect(fileName.toLowerCase()).not.toContain('lopez');
+    expect(fileName).not.toContain('19900101');
+    expect(resultStorageName({
+      customerCode: 'TEST0001',
+      testType: 'legal',
+      stamp: '20261209',
+      documentId: 'abc',
+      version: 2,
+    })).toBe('TEST0001_legal_20261209_abc_v2.pdf');
   });
 
   test('payment standing comes from the payment rows', () => {
