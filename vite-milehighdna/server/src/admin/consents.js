@@ -23,11 +23,20 @@ export async function signConsent(req, res) {
   const template = loadTemplate(req.body?.template_id);
   const signatures = req.body?.signatures;
   if (!customerId) return res.status(400).json({ error: "customer_required" });
+  return finishConsent(req, res, {
+    customerId,
+    template,
+    signatures,
+    staffUserId: req.staffUser.id,
+    existingConsentId: null,
+  });
+}
 
+export async function finishConsent(req, res, { customerId, template, signatures, staffUserId, existingConsentId }) {
   const errors = validateConsentSubmission(template, signatures);
   if (errors.length) return res.status(400).json({ error: errors[0], errors });
 
-  const customer = await supabase.from("customerdb").select("id").eq("id", customerId).maybeSingle();
+  const customer = await supabase.from("customerdb").select("id, email").eq("id", customerId).maybeSingle();
   if (customer.error) return res.status(500).json({ error: "customer_unavailable" });
   if (!customer.data) return res.status(404).json({ error: "customer_not_found" });
 
@@ -45,22 +54,24 @@ export async function signConsent(req, res) {
     voidTarget = previous.data.id;
   }
 
-  const draft = await supabase
-    .from("consent_forms")
-    .insert({
-      customer_id: customerId,
-      template_id: template.id,
-      template_version: template.version,
-      language: template.language,
-      party_mode: template.partyMode,
-      status: "draft",
-      created_by: req.staffUser.id,
-    })
-    .select("id")
-    .single();
-  if (draft.error) return res.status(500).json({ error: "consent_save_failed" });
-
-  const consentId = draft.data.id;
+  let consentId = existingConsentId;
+  if (!consentId) {
+    const draft = await supabase
+      .from("consent_forms")
+      .insert({
+        customer_id: customerId,
+        template_id: template.id,
+        template_version: template.version,
+        language: template.language,
+        party_mode: template.partyMode,
+        status: "draft",
+        created_by: staffUserId,
+      })
+      .select("id")
+      .single();
+    if (draft.error) return res.status(500).json({ error: "consent_save_failed", message: draft.error.message });
+    consentId = draft.data.id;
+  }
   const text = renderConsentText(template, signatures);
   const textHash = hashText(text);
   let pdf;
@@ -121,7 +132,7 @@ export async function signConsent(req, res) {
     byte_size: pdf.length,
     sha256: textHash,
     version: 1,
-    uploaded_by: req.staffUser.id,
+    uploaded_by: staffUserId,
     source: "generated",
     visible_to_customer: false,
   });
@@ -154,7 +165,7 @@ export async function signConsent(req, res) {
       return res.status(201).json({ id: consentId, document_id: documentId, warning: "previous_not_voided" });
     }
     await writeAudit({
-      userId: req.staffUser.id,
+      userId: staffUserId,
       action: "consent.void",
       targetTable: "consent_forms",
       targetId: voidTarget,
@@ -163,12 +174,17 @@ export async function signConsent(req, res) {
   }
 
   await writeAudit({
-    userId: req.staffUser.id,
+    userId: staffUserId,
     action: "consent.sign",
     targetTable: "consent_forms",
     targetId: consentId,
     customerId,
-    metadata: { template_id: template.id, template_version: template.version },
+    metadata: {
+      template_id: template.id,
+      template_version: template.version,
+      device: (req.get("user-agent") || "").slice(0, 300),
+      signed_at: new Date().toISOString(),
+    },
   });
 
   res.status(201).json({ id: consentId, document_id: documentId, text_sha256: textHash });

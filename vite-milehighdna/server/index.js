@@ -26,6 +26,7 @@ import healthRoutes from "./src/routes/health.js";
 import sendTestEmailRoute from "./src/routes/sendTestEmailRoute.js";
 import sendQuestionRoute from "./src/routes/sendQuestionRoute.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
+import kioskRoutes from "./src/routes/kioskRoutes.js";
 import { notifyIndexNow } from "./src/utils/indexNow.js";
 
 
@@ -58,6 +59,7 @@ app.use("/api/test-email", sendTestEmailRoute);
 app.use("/api/send-confirmation", sendConfirmationRoute);
 app.use("/api/send-question", sendQuestionRoute);
 app.use("/api/admin", adminRoutes);
+app.use("/api/kiosk", kioskRoutes);
 
 
 // ✅ Health check

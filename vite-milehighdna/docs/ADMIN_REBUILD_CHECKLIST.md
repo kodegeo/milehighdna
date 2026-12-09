@@ -13,6 +13,7 @@ Run the SQL yourself, in order, in the Supabase SQL editor for Mile High DNA DB.
 9. `supabase/migrations/20261209120800_09_drop_customerdb_is_admin.sql`
 10. `supabase/migrations/20261209121000_11_customer_form_and_payments.sql` — adds `participant_count` if needed, `is_test`, and the `payments` table. It marks customer code `TEST0001` with `is_test = true`. It does not delete that row. Reports should use `where is_test = false`.
 11. `supabase/migrations/20261209122000_12_customer_code_sequence.sql` — new records receive `MH-YYYY-NNNN` from the database. It does not change existing customer codes and does not fill external case numbers.
+12. `supabase/migrations/20261209123000_13_kiosk_pin_and_drafts.sql` — adds the staff kiosk PIN hash and a draft payload on consent forms. Unsigned drafts can be deleted. Signed and voided forms stay immutable. The 24-hour draft cleanup at the bottom is commented out. Run that delete only when you want old unsigned drafts removed. Set `KIOSK_TOKEN_SECRET` on the API server before using the iPad. Do not put the secret in the repo.
 
 Each file ends with a verification query. Step 9 drops the `customerdb.is_admin` column. It does not delete customer rows.
 

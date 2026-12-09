@@ -6,7 +6,7 @@ import GTMPageView from './components/GTMPageView';
 import ScrollToTop from "./components/ScrollToTop";
 import { CalendlyGlobalTracking } from './components/CalendlyBooking';
 
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Navigation from './components/Navigation';
 import TopNavigation from './components/TopNavigation';
 import TopNavigationEs from './components/es/TopNavigationEs';
@@ -27,7 +27,9 @@ import AdminRoute from './components/AdminRoute';
 import RecoveryRedirect from './components/RecoveryRedirect';
 import CustomerListPage from './admin/pages/CustomerListPage';
 import CustomerProfilePage from './admin/pages/CustomerProfilePage';
-import ConsentSigningPage from './admin/pages/ConsentSigningPage';
+import ConsentEntry from './admin/kiosk/StartConsentFromProfile';
+import KioskHome from './admin/kiosk/KioskHome';
+import KioskFlow from './admin/kiosk/KioskFlow';
 import ResultsUploadPage from './admin/pages/ResultsUploadPage';
 import EmailImportPage from './admin/pages/EmailImportPage';
 import MyResults from './pages/MyResults';
@@ -179,8 +181,16 @@ import ProductPageEs from './pages/es/tienda/ProductPageEs';
 
 function AppLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
   const isSpanish = location.pathname.startsWith('/es');
-  const isAdminArea = /^(\/es)?\/admin(\/|$)/.test(location.pathname);
+  const isKiosk = location.pathname.startsWith('/kiosk');
+  const isAdminArea = isKiosk || /^(\/es)?\/admin(\/|$)/.test(location.pathname);
+
+  useEffect(() => {
+    if (sessionStorage.getItem('kioskLock') !== '1') return;
+    if (location.pathname === '/kiosk/consent/sign') return;
+    navigate('/kiosk/consent/sign', { replace: true });
+  }, [location.pathname, navigate]);
 
   return (
     <>
@@ -213,7 +223,9 @@ function AppLayout() {
             <Route path="/admin" element={<AdminRoute><Navigate to="/admin/customers" replace /></AdminRoute>} />
             <Route path="/admin/customers" element={<AdminRoute><CustomerListPage /></AdminRoute>} />
             <Route path="/admin/customers/:id" element={<AdminRoute><CustomerProfilePage /></AdminRoute>} />
-            <Route path="/admin/customers/:id/consent" element={<AdminRoute><ConsentSigningPage /></AdminRoute>} />
+            <Route path="/admin/customers/:id/consent" element={<AdminRoute><ConsentEntry /></AdminRoute>} />
+            <Route path="/kiosk/consent" element={<AdminRoute><KioskHome /></AdminRoute>} />
+            <Route path="/kiosk/consent/sign" element={<KioskFlow />} />
             <Route path="/admin/results" element={<AdminRoute><ResultsUploadPage /></AdminRoute>} />
             <Route path="/admin/email-imports" element={<AdminRoute><EmailImportPage /></AdminRoute>} />
             <Route path="/admin-dashboard" element={<AdminRoute><Navigate to="/admin/customers" replace /></AdminRoute>} />
@@ -368,7 +380,7 @@ function AppLayout() {
             <Route path="/es/admin" element={<AdminRoute><Navigate to="/es/admin/customers" replace /></AdminRoute>} />
             <Route path="/es/admin/customers" element={<AdminRoute><CustomerListPage /></AdminRoute>} />
             <Route path="/es/admin/customers/:id" element={<AdminRoute><CustomerProfilePage /></AdminRoute>} />
-            <Route path="/es/admin/customers/:id/consent" element={<AdminRoute><ConsentSigningPage /></AdminRoute>} />
+            <Route path="/es/admin/customers/:id/consent" element={<AdminRoute><ConsentEntry /></AdminRoute>} />
             <Route path="/es/admin/results" element={<AdminRoute><ResultsUploadPage /></AdminRoute>} />
             <Route path="/es/admin/email-imports" element={<AdminRoute><EmailImportPage /></AdminRoute>} />
             <Route path="/es/admin-uploader" element={<AdminRoute><Navigate to="/es/admin/results" replace /></AdminRoute>} />

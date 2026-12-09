@@ -11,6 +11,7 @@ import {
   uploadDocument,
 } from "../admin/documents.js";
 import { signConsent } from "../admin/consents.js";
+import { pinStatus, setPin, startKioskSession } from "../admin/kiosk.js";
 import { resendResult, sendResult } from "../admin/sends.js";
 import { listEmailImports, reviewEmailImport } from "../admin/imports.js";
 
@@ -48,6 +49,9 @@ router.post("/documents/:id/soft-delete", softDeleteDocument);
 router.patch("/documents/:id/visibility", setDocumentVisibility);
 
 router.post("/consents", signConsent);
+router.get("/kiosk/pin", pinStatus);
+router.post("/kiosk/pin", setPin);
+router.post("/kiosk/sessions", startKioskSession);
 router.post("/result-sends", sendResult);
 router.post("/result-sends/resend", resendResult);
 

@@ -19,6 +19,20 @@ const {
   resultStorageName,
 } = require('../admin/logic/customerCode');
 const { dollarsToCents, moneyReceivedCents, paymentStanding, validatePaymentDraft } = require('../admin/logic/payments');
+const { hashPin, pinIsValid, verifyPin } = require('../admin/logic/kioskPin');
+const { signKioskToken, tokenAllows, verifyKioskToken } = require('../admin/logic/kioskToken');
+const {
+  acksComplete,
+  buildKioskSteps,
+  customerSafeText,
+  dobFromParts,
+  stripSignatures,
+  THANK_YOU_MS,
+  WELCOME_IDLE_MS,
+  FORM_IDLE_MS,
+  thankYouCopy,
+  withGuardianSteps,
+} = require('../admin/logic/kioskFlow');
 
 const formsDir = path.resolve(__dirname, '../forms');
 const loadForm = (name) => JSON.parse(readFileSync(path.join(formsDir, name), 'utf8'));
@@ -193,5 +207,77 @@ describe('staff admin rules', () => {
     expect(dollarsToCents('150.00').cents).toBe(15000);
     expect(dollarsToCents('TEST').error).toBe('amount_invalid');
     expect(validatePaymentDraft({ amount: '10', method: 'cash', status: 'paid' }).errors).toEqual([]);
+  });
+
+  test('a kiosk token lasts 15 minutes and cannot open another customer', () => {
+    const secret = 'test-kiosk-secret';
+    const token = signKioskToken({
+      consentId: 'consent-a',
+      customerId: 'customer-a',
+      staffUserId: 'staff-a',
+    }, secret, 1_000);
+    const checked = verifyKioskToken(token, secret, 1_000 + 14 * 60 * 1000);
+    expect(checked.token.consentId).toBe('consent-a');
+    expect(tokenAllows(checked.token, { customerId: 'customer-a', consentId: 'consent-a' })).toBe(true);
+    expect(tokenAllows(checked.token, { customerId: 'customer-b' })).toBe(false);
+    expect(tokenAllows(checked.token, { consentId: 'consent-b' })).toBe(false);
+    expect(verifyKioskToken(token, secret, 1_000 + 16 * 60 * 1000).error).toBe('token_expired');
+    expect(verifyKioskToken(`${token}x`, secret, 1_000).error).toBe('token_invalid');
+    expect(verifyKioskToken(token, 'other-secret', 1_000).error).toBe('token_invalid');
+  });
+
+  test('the staff PIN is stored hashed and the thank-you page stays customer facing', () => {
+    expect(pinIsValid('123')).toBe(false);
+    expect(pinIsValid('1234')).toBe(true);
+    const stored = hashPin('2468');
+    expect(stored.startsWith('scrypt$')).toBe(true);
+    expect(stored.includes('2468')).toBe(false);
+    expect(verifyPin('2468', stored)).toBe(true);
+    expect(verifyPin('2469', stored)).toBe(false);
+
+    const english = thankYouCopy('en', true);
+    const spanish = thankYouCopy('es', false);
+    expect(english.heading).toBe('Thank you for choosing Mile High DNA Testing.');
+    expect(english.saved).toMatch(/saved/i);
+    expect(english.email).toMatch(/email address on file/i);
+    expect(english.email.toLowerCase()).not.toContain('link');
+    expect(spanish.heading).toBe('Gracias por elegir Mile High DNA Testing.');
+    expect(spanish.email).toBe('');
+    expect(customerSafeText(english)).toBe(true);
+    expect(customerSafeText(spanish)).toBe(true);
+    expect(`${english.phone} ${english.address}`).toContain('(720) 900-9342');
+    expect(english.address).toContain('975 N. Lincoln Street Suite 205 C, Denver, CO');
+    expect(THANK_YOU_MS).toBe(60 * 1000);
+    expect(WELCOME_IDLE_MS).toBe(2 * 60 * 1000);
+    expect(FORM_IDLE_MS).toBe(5 * 60 * 1000);
+  });
+
+  test('consent steps require every acknowledgment and drop the signature from a draft', () => {
+    const template = loadForm('standard-en.json');
+    expect(acksComplete(template.acknowledgments, { identity_correct: true })).toBe(false);
+    expect(acksComplete(template.acknowledgments, { identity_correct: true, email_results: true })).toBe(true);
+
+    const one = buildKioskSteps(template, 1);
+    const three = buildKioskSteps(loadForm('children-en.json'), 3);
+    expect(one.filter((step) => step.kind === 'details')).toHaveLength(1);
+    expect(three.filter((step) => step.kind === 'details')).toHaveLength(3);
+    expect(one[one.length - 2].kind).toBe('review');
+    expect(one[one.length - 1].kind).toBe('thanks');
+    const detailsAt = one.findIndex((step) => step.kind === 'details');
+    const withGuardian = withGuardianSteps(one, 0, detailsAt);
+    expect(withGuardian[detailsAt + 1].kind).toBe('guardian');
+    expect(withGuardian[withGuardian.length - 3].role).toBe('collector');
+
+    const draft = stripSignatures([{ printedName: 'Ana', signaturePng: 'data:image/png;base64,abc', guardianSignature: 'data:image/png;base64,def' }]);
+    expect(draft[0].signaturePng).toBe('');
+    expect(draft[0].guardianSignature).toBe('');
+    expect(dobFromParts('2024', '02', '31')).toBe('');
+    expect(dobFromParts('2024', '02', '29')).toBe('2024-02-29');
+
+    const migration = readFileSync(path.join(__dirname, '../../supabase/migrations/20261209123000_13_kiosk_pin_and_drafts.sql'), 'utf8');
+    expect(migration).toContain("old.status = 'draft'");
+    expect(migration).toContain('Signed consents cannot be deleted');
+    expect(migration).toContain('kiosk_pin_hash');
+    expect(migration).not.toMatch(/^delete from public\.consent_forms/im);
   });
 });
