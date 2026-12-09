@@ -19,6 +19,7 @@ const {
   resultStorageName,
 } = require('../admin/logic/customerCode');
 const { dollarsToCents, moneyReceivedCents, paymentStanding, validatePaymentDraft } = require('../admin/logic/payments');
+const { staffErrorMessage } = require('../admin/logic/staffError');
 const { hashPin, pinIsValid, verifyPin } = require('../admin/logic/kioskPin');
 const { signKioskToken, tokenAllows, verifyKioskToken } = require('../admin/logic/kioskToken');
 const {
@@ -92,8 +93,10 @@ describe('staff admin rules', () => {
     expect(templateUsable(english)).toBeNull();
     expect(templateUsable(spanish)).toBeNull();
     expect(templateUsable(children)).toBeNull();
-    expect(english.version).toBe(2);
-    expect(spanish.version).toBe(2);
+    expect(english.version).toBe("2026-09-06");
+    expect(spanish.version).toBe("2026-03-28");
+    expect(loadForm("children-en.json").version).toBe("2026-09-06");
+    expect(loadForm("children-es.json").version).toBe("2026-03-28");
     expect(english.sections.map((section) => section.id)).toContain('fees-table');
     expect(english.sections.find((section) => section.id === 'fees').body).toMatch(/All purchases for DNA testing services are considered final/);
     expect(english.sections.find((section) => section.id === 'fees-table').body).toContain('1799');
@@ -104,6 +107,25 @@ describe('staff admin rules', () => {
     expect(english.acknowledgments.find((item) => item.id === 'minor_chain')).toBeTruthy();
     expect(spanish.acknowledgments.find((item) => item.id === 'minor_chain')).toBeUndefined();
     expect(children.acknowledgments.find((item) => item.id === 'consent_sample').text).toMatch(/Consiento voluntariamente/);
+    const migration = readFileSync(path.join(__dirname, '../../supabase/migrations/20261209140000_14_consent_template_version_text.sql'), 'utf8');
+    expect(migration).toContain('alter column template_version type text using template_version::text');
+  });
+
+  test('staff see a plain message when saving a consent fails', () => {
+    const logged = [];
+    const original = console.error;
+    console.error = (...args) => logged.push(args.join(' '));
+    const shown = staffErrorMessage({
+      code: 'consent_save_failed',
+      detail: 'invalid input syntax for type integer: "2026-09-06"',
+    }, {
+      consent_save_failed: 'The consent form could not be saved. Try again in a moment.',
+      request_failed: 'The request failed.',
+    });
+    console.error = original;
+    expect(shown).toBe('The consent form could not be saved. Try again in a moment.');
+    expect(shown).not.toContain('integer');
+    expect(logged.join(' ')).toContain('invalid input syntax');
   });
 
   test('a minor cannot submit without a guardian, and the text hash is stable', () => {
@@ -139,7 +161,7 @@ describe('staff admin rules', () => {
     const complete = [minor, guardian, collector];
     expect(validateConsentSubmission(template, complete, now)).toEqual([]);
     const text = renderConsentText(template, complete);
-    expect(text).toContain('version: 2');
+    expect(text).toContain('version: 2026-09-06');
     expect(text).not.toContain('pending_attorney_review');
     expect(renderConsentText(template, complete, { testType: 'Paternity' })).toContain('test type: Paternity');
     expect(hashText(text)).toBe(hashText(text));

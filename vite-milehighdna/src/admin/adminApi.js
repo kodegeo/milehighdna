@@ -1,4 +1,5 @@
 import { supabase } from "../infrastructure/supabaseClient";
+import { staffErrorMessage } from "./logic/staffError";
 
 export function adminApiUrl(path, base = import.meta.env.VITE_API_URL || "") {
   const root = String(base || "").replace(/\/$/, "");
@@ -6,13 +7,7 @@ export function adminApiUrl(path, base = import.meta.env.VITE_API_URL || "") {
 }
 
 export function formatAdminError(err, t) {
-  const code = err?.code || "request_failed";
-  const friendly = t?.errors?.[code];
-  const detail = err?.detail && err.detail !== code ? err.detail : "";
-  if (friendly && detail) return `${friendly} (${detail})`;
-  if (friendly) return friendly;
-  if (detail) return `${code}: ${detail}`;
-  return code;
+  return staffErrorMessage(err, t?.errors);
 }
 
 export async function adminFetch(path, options = {}) {

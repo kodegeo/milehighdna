@@ -4,7 +4,7 @@ import { renderConsentText, validateConsentSubmission } from "../../../src/admin
 import { hashText } from "../../../src/admin/logic/hashText.js";
 import { writeAudit } from "./audit.js";
 import { renderConsentPdf } from "./consentPdf.js";
-import { loadTemplate, templateVersionNumber } from "./templates.js";
+import { loadTemplate } from "./templates.js";
 
 const BUCKET = "customer-files";
 
@@ -61,7 +61,7 @@ export async function finishConsent(req, res, { customerId, template, signatures
       .insert({
         customer_id: customerId,
         template_id: template.id,
-        template_version: templateVersionNumber(template.version),
+        template_version: String(template.version),
         language: template.language,
         party_mode: template.partyMode,
         status: "draft",
@@ -69,7 +69,10 @@ export async function finishConsent(req, res, { customerId, template, signatures
       })
       .select("id")
       .single();
-    if (draft.error) return res.status(500).json({ error: "consent_save_failed", message: draft.error.message });
+    if (draft.error) {
+      console.error("consent_save_failed", draft.error.message);
+      return res.status(500).json({ error: "consent_save_failed" });
+    }
     consentId = draft.data.id;
   }
   const text = renderConsentText(template, signatures, {
@@ -139,12 +142,14 @@ export async function finishConsent(req, res, { customerId, template, signatures
     visible_to_customer: false,
   });
   if (documentInsert.error) {
+    console.error("document_save_failed", documentInsert.error.message);
     await voidDraft(consentId);
     return res.status(500).json({ error: "document_save_failed" });
   }
 
   const signatureInsert = await supabase.from("consent_signatures").insert(signatureRows);
   if (signatureInsert.error) {
+    console.error("consent_save_failed", signatureInsert.error.message);
     await voidDraft(consentId);
     return res.status(500).json({ error: "consent_save_failed" });
   }
@@ -154,7 +159,7 @@ export async function finishConsent(req, res, { customerId, template, signatures
     .update({
       status: "signed",
       template_id: template.id,
-      template_version: templateVersionNumber(template.version),
+      template_version: String(template.version),
       language: template.language,
       party_mode: template.partyMode,
       signed_at: new Date().toISOString(),
@@ -163,7 +168,10 @@ export async function finishConsent(req, res, { customerId, template, signatures
     })
     .eq("id", consentId)
     .eq("status", "draft");
-  if (signed.error) return res.status(500).json({ error: "consent_save_failed" });
+  if (signed.error) {
+    console.error("consent_save_failed", signed.error.message);
+    return res.status(500).json({ error: "consent_save_failed" });
+  }
 
   if (voidTarget) {
     const voided = await supabase.from("consent_forms").update({ status: "voided" }).eq("id", voidTarget);

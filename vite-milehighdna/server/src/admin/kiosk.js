@@ -3,7 +3,7 @@ import { signKioskToken, tokenAllows, verifyKioskToken } from "../../../src/admi
 import { hashPin, pinIsValid, verifyPin } from "../../../src/admin/logic/kioskPin.js";
 import { stripSignatures } from "../../../src/admin/logic/kioskFlow.js";
 import { consentTemplateId } from "../../../src/admin/logic/customerForm.js";
-import { loadTemplate, templateVersionNumber } from "./templates.js";
+import { loadTemplate } from "./templates.js";
 import { finishConsent } from "./consents.js";
 import { writeAudit } from "./audit.js";
 
@@ -12,8 +12,9 @@ function secret() {
 }
 
 function fail(res, status, code, cause) {
-  const message = typeof cause === "string" ? cause : cause?.message || code;
-  return res.status(status).json({ error: code, message });
+  const technical = typeof cause === "string" ? cause : cause?.message || "";
+  if (technical && technical !== code) console.error(code, technical);
+  return res.status(status).json({ error: code });
 }
 
 async function clearOldDrafts() {
@@ -74,7 +75,7 @@ export async function startKioskSession(req, res) {
     .insert({
       customer_id: customerId,
       template_id: template.id,
-      template_version: templateVersionNumber(template.version),
+      template_version: String(template.version),
       language: template.language,
       party_mode: template.partyMode,
       status: "draft",
@@ -165,7 +166,7 @@ export async function setKioskLanguage(req, res) {
     .from("consent_forms")
     .update({
       template_id: template.id,
-      template_version: templateVersionNumber(template.version),
+      template_version: String(template.version),
       language: template.language,
       party_mode: template.partyMode,
     })

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../infrastructure/supabaseClient";
-import { adminFetch } from "../adminApi";
+import { adminCopy } from "../copy";
+import { adminFetch, formatAdminError } from "../adminApi";
 import { kioskChrome } from "../logic/kioskFlow";
 import { beginCustomerScreen } from "./kioskApi";
 
@@ -22,7 +23,7 @@ export default function KioskHome() {
   useEffect(() => {
     adminFetch("/kiosk/pin")
       .then((payload) => setPinReady(Boolean(payload.set)))
-      .catch((err) => setError(err.detail || err.message || ""));
+      .catch((err) => setError(formatAdminError(err, adminCopy.en)));
   }, []);
 
   useEffect(() => {
@@ -34,7 +35,7 @@ export default function KioskHome() {
     const timer = window.setTimeout(() => {
       adminFetch(`/customers?q=${encodeURIComponent(term)}&exclude_test=1`)
         .then((payload) => setMatches(payload.customers || []))
-        .catch((err) => setError(err.detail || err.message || ""));
+        .catch((err) => setError(formatAdminError(err, adminCopy[language])));
     }, 300);
     return () => window.clearTimeout(timer);
   }, [query]);
@@ -52,7 +53,7 @@ export default function KioskHome() {
       setAgain("");
       setPinReady(true);
     } catch (err) {
-      setError(err.detail || err.message || "");
+      setError(formatAdminError(err, adminCopy[language]));
     } finally {
       setBusy(false);
     }
@@ -70,7 +71,7 @@ export default function KioskHome() {
       await supabase.auth.signOut();
       navigate("/kiosk/consent/sign", { replace: true });
     } catch (err) {
-      setError(err.detail || err.message || "");
+      setError(formatAdminError(err, adminCopy[language]));
       setBusy(false);
     }
   };
