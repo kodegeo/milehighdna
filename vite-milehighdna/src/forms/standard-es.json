@@ -1,0 +1,37 @@
+{
+  "id": "standard-es",
+  "version": 1,
+  "language": "es",
+  "partyMode": "single",
+  "pendingAttorneyReview": true,
+  "source": "docs/Identity Confirmation.docx",
+  "sourceNote": "The signed reference copy is English only. This Spanish text is a staff translation of that form's title and identity fields, plus the new email acknowledgment. An attorney has not reviewed this Spanish wording. Pending attorney review.",
+  "title": "Confirmación de identidad",
+  "sections": [
+    {
+      "id": "identity",
+      "title": "Confirmación de identidad",
+      "body": "Este formulario registra la identidad de la persona examinada: nombre completo, fecha de nacimiento y firma. Lea cada línea antes de firmar. Mile High DNA Testing conserva la copia de referencia firmada del formulario de confirmación de identidad. Pendiente de revisión por un abogado."
+    }
+  ],
+  "acknowledgments": [
+    {
+      "id": "identity_correct",
+      "text": "El nombre completo y la fecha de nacimiento que anoté son los datos de identidad para esta prueba.",
+      "required": true,
+      "pendingAttorneyReview": true
+    },
+    {
+      "id": "email_results",
+      "text": "Acepto que mis resultados se me envíen por correo electrónico mediante un enlace seguro.",
+      "required": true,
+      "pendingAttorneyReview": true
+    }
+  ],
+  "collectorAcknowledgment": {
+    "id": "witnessed",
+    "text": "Presencié esta firma, y el nombre y la fecha de nacimiento coinciden con la identidad presentada.",
+    "required": true,
+    "pendingAttorneyReview": true
+  }
+}

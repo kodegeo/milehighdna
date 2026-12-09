@@ -19,30 +19,13 @@ const GetResults = () => {
       return;
     }
 
-    // ✅ Admin shortcut
-    if (accessCode === 'admin01') {
-      console.log('[DEBUG] Admin access granted');
-      navigate('/admin-uploader');
-      return;
-    }
 
     try {
       console.log('[DEBUG] Querying Supabase with access code:', accessCode);
 
-      // ✅ Join customerdb with resultsdb to get file_path
+      // Public lookup via RPC (table access is restricted by RLS)
       const { data, error: fetchError } = await supabase
-        .from('customerdb')
-        .select(`
-          customer_code,
-          first_name,
-          last_name,
-          resultsdb (
-            file_path,
-            created_at
-          )
-        `)
-        .ilike('customer_code', accessCode)
-        .limit(1);
+        .rpc('get_results_for_code', { p_code: accessCode });
 
       if (fetchError || !data || data.length === 0) {
         console.warn('[WARNING] No result found for code:', accessCode);
@@ -51,7 +34,9 @@ const GetResults = () => {
       }
 
       const customer = data[0];
-      const resultFile = customer.resultsdb?.[0] || null;
+      const resultFile = customer.file_path
+        ? { file_path: customer.file_path, created_at: customer.uploaded_at }
+        : null;
 
       if (!resultFile?.file_path) {
         console.warn('[WARNING] Found customer but no uploaded result file.');

@@ -1,0 +1,34 @@
+{
+  "id": "standard-en",
+  "version": 1,
+  "language": "en",
+  "partyMode": "single",
+  "source": "docs/Identity Confirmation.docx",
+  "sourceNote": "The signed reference copy is the Identity Confirmation document. Its English text is the title and the identity fields (full name, date of birth, signature). This file does not replace that document. The email acknowledgment was added for secure result links and is pending attorney review.",
+  "title": "Identity Confirmation",
+  "sections": [
+    {
+      "id": "identity",
+      "title": "Identity confirmation",
+      "body": "This form records the identity of the person tested: full name, date of birth, and signature. Read each line before you sign. Mile High DNA Testing keeps the signed reference copy of the Identity Confirmation form."
+    }
+  ],
+  "acknowledgments": [
+    {
+      "id": "identity_correct",
+      "text": "The full name and date of birth I entered are the identity details for this test.",
+      "required": true
+    },
+    {
+      "id": "email_results",
+      "text": "I agree that my results may be sent to me by email as a secure link.",
+      "required": true,
+      "pendingAttorneyReview": true
+    }
+  ],
+  "collectorAcknowledgment": {
+    "id": "witnessed",
+    "text": "I witnessed this signature, and the name and date of birth match the identity presented.",
+    "required": true
+  }
+}

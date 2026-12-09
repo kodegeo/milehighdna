@@ -23,8 +23,13 @@ import Appointments from './pages/Appointments';
 import FAQ from './pages/FAQ';
 import GetResults from './pages/GetResults';
 import ResetPassword from './pages/ResetPassword';
-import AdminDashboard from './components/getResults/AdminDashboard';
-import AdminUploaderPage from './pages/AdminUploaderPage';
+import AdminRoute from './components/AdminRoute';
+import RecoveryRedirect from './components/RecoveryRedirect';
+import CustomerListPage from './admin/pages/CustomerListPage';
+import CustomerProfilePage from './admin/pages/CustomerProfilePage';
+import ConsentSigningPage from './admin/pages/ConsentSigningPage';
+import ResultsUploadPage from './admin/pages/ResultsUploadPage';
+import EmailImportPage from './admin/pages/EmailImportPage';
 import MyResults from './pages/MyResults';
 import MyResultsPage from './pages/MyResultsPage';
 import BookAppointment from './pages/BookAppointment';
@@ -162,14 +167,12 @@ import AppointmentsEs from './pages/es/AppointmentsEs';
 import FAQEs from './pages/es/FAQEs';
 import GetResultsEs from './pages/es/GetResultsEs';
 import ResetPasswordEs from './pages/es/ResetPasswordEs';
-import AdminUploaderPageEs from './pages/es/AdminUploaderPageEs';
 import MyResultsEs from './pages/es/MyResultsEs';
 import MyResultsPageEs from './pages/es/MyResultsPageEs';
 import BookAppointmentEs from './pages/es/BookAppointmentEs';
 import AABBAccreditationEs from './pages/es/AABBAccreditationEs';
 import Cancel from './pages/Cancel';
 import Success from './pages/Success';
-import TestAdmin from './pages/TestAdmin';
 import PrenatalEs from './pages/es/PrenatalEs';
 import TiendaCollection from './pages/es/tienda/TiendaCollection';
 import ProductPageEs from './pages/es/tienda/ProductPageEs';
@@ -177,17 +180,19 @@ import ProductPageEs from './pages/es/tienda/ProductPageEs';
 function AppLayout() {
   const location = useLocation();
   const isSpanish = location.pathname.startsWith('/es');
+  const isAdminArea = /^(\/es)?\/admin(\/|$)/.test(location.pathname);
 
   return (
     <>
       <div className="min-h-screen flex flex-col">
-        {isSpanish ? <TopNavigationEs /> : <TopNavigation />}
-        {isSpanish ? <NavigationEs /> : <Navigation />}
+        {!isAdminArea && (isSpanish ? <TopNavigationEs /> : <TopNavigation />)}
+        {!isAdminArea && (isSpanish ? <NavigationEs /> : <Navigation />)}
 
         <main className="flex-grow">
-          <GTMPageView />
+          {!isAdminArea && <GTMPageView />}
           <ScrollToTop />
-          <CalendlyGlobalTracking />
+          <RecoveryRedirect />
+          {!isAdminArea && <CalendlyGlobalTracking />}
           <Routes>
             {/* English Routes */}
             <Route path="/" element={<Home />} />
@@ -205,8 +210,14 @@ function AppLayout() {
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/get-results" element={<GetResults />} />
             <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/admin-dashboard" element={<AdminDashboard />} />
-            <Route path="/admin-uploader" element={<AdminUploaderPage />} />
+            <Route path="/admin" element={<AdminRoute><Navigate to="/admin/customers" replace /></AdminRoute>} />
+            <Route path="/admin/customers" element={<AdminRoute><CustomerListPage /></AdminRoute>} />
+            <Route path="/admin/customers/:id" element={<AdminRoute><CustomerProfilePage /></AdminRoute>} />
+            <Route path="/admin/customers/:id/consent" element={<AdminRoute><ConsentSigningPage /></AdminRoute>} />
+            <Route path="/admin/results" element={<AdminRoute><ResultsUploadPage /></AdminRoute>} />
+            <Route path="/admin/email-imports" element={<AdminRoute><EmailImportPage /></AdminRoute>} />
+            <Route path="/admin-dashboard" element={<AdminRoute><Navigate to="/admin/customers" replace /></AdminRoute>} />
+            <Route path="/admin-uploader" element={<AdminRoute><Navigate to="/admin/results" replace /></AdminRoute>} />
             <Route path="/my-results" element={<MyResults />} />
             <Route path="/my-results-page" element={<MyResultsPage />} />
             <Route path="/book-appointment" element={<Navigate to="/appointments" replace />} />
@@ -219,7 +230,7 @@ function AppLayout() {
             <Route path="/success" element={<Success />} />
             <Route path="/appointment-form" element={<AppointmentFormPage />} />
             <Route path="/appointment-wizard" element={<AppointmentWizard />} />
-            <Route path="/test-admin" element={<TestAdmin />} />
+            <Route path="/test-admin" element={<Navigate to="/admin/customers" replace />} />
             <Route path="/dna-testing-denver" element={<DNATestingDenverPage />} />
             <Route path="/dna-testing-colorado" element={<DNATestingColorado />} />
             <Route path="/paternity-test-colorado" element={<PaternityTestColorado />} />
@@ -354,7 +365,13 @@ function AppLayout() {
             <Route path="/es/preguntas-frecuentes" element={<FAQEs />} />
             <Route path="/es/consultar-resultados" element={<GetResultsEs />} />
             <Route path="/es/restablecer-contrasena" element={<ResetPasswordEs />} />
-            <Route path="/es/admin-uploader" element={<AdminUploaderPageEs />} />
+            <Route path="/es/admin" element={<AdminRoute><Navigate to="/es/admin/customers" replace /></AdminRoute>} />
+            <Route path="/es/admin/customers" element={<AdminRoute><CustomerListPage /></AdminRoute>} />
+            <Route path="/es/admin/customers/:id" element={<AdminRoute><CustomerProfilePage /></AdminRoute>} />
+            <Route path="/es/admin/customers/:id/consent" element={<AdminRoute><ConsentSigningPage /></AdminRoute>} />
+            <Route path="/es/admin/results" element={<AdminRoute><ResultsUploadPage /></AdminRoute>} />
+            <Route path="/es/admin/email-imports" element={<AdminRoute><EmailImportPage /></AdminRoute>} />
+            <Route path="/es/admin-uploader" element={<AdminRoute><Navigate to="/es/admin/results" replace /></AdminRoute>} />
             <Route path="/es/mis-resultados" element={<MyResultsEs />} />
             <Route path="/es/pagina-de-resultados" element={<MyResultsPageEs />} />
             <Route path="/es/reservar-cita" element={<BookAppointmentEs />} />

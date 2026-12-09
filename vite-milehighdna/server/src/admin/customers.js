@@ -1,0 +1,232 @@
+import { randomUUID } from "crypto";
+import { supabase } from "../infrastructure/supabaseClient.js";
+import { attentionFlags } from "../../../src/admin/logic/needsAttention.js";
+import { writeAudit } from "./audit.js";
+
+const CUSTOMER_COLUMNS = "id, first_name, last_name, email, phone, customer_code, access_code, date_of_birth, test_type, notes, preferred_language, mailing_address";
+
+function sanitizeSearch(value) {
+  return String(value || "").replace(/[%_,()]/g, " ").trim().slice(0, 80);
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function accessCodeValue(value, { generate } = {}) {
+  const text = String(value || "").trim();
+  if (!text) return generate ? randomUUID() : undefined;
+  if (!UUID_PATTERN.test(text)) return { error: "access_code_invalid" };
+  return text.toLowerCase();
+}
+
+export async function listCustomers(req, res) {
+  const term = sanitizeSearch(req.query.q);
+  const { data: directory, error } = await supabase
+    .from("customerdb")
+    .select(CUSTOMER_COLUMNS)
+    .order("id", { ascending: false })
+    .limit(1000);
+
+  if (error) return res.status(500).json({ error: "customers_unavailable" });
+
+  const rows = directory || [];
+  const filtered = term
+    ? rows.filter((customer) => {
+        const haystack = [
+          customer.first_name,
+          customer.last_name,
+          customer.email,
+          customer.phone,
+          customer.customer_code,
+          customer.access_code,
+        ].join(" ").toLowerCase();
+        return haystack.includes(term.toLowerCase());
+      })
+    : rows;
+
+  const visible = filtered.slice(0, 100);
+  const ids = visible.map((customer) => customer.id);
+  let consents = [];
+  let documents = [];
+  let legacy = [];
+  let participants = [];
+
+  if (ids.length) {
+    const [consentRes, documentRes, legacyRes, participantRes] = await Promise.all([
+      supabase.from("consent_forms").select("customer_id, status, created_at").in("customer_id", ids),
+      supabase.from("documents").select("customer_id, doc_type, deleted_at").in("customer_id", ids),
+      supabase.from("resultsdb").select("customer_id").in("customer_id", ids),
+      supabase.from("participants").select("customer_id").in("customer_id", ids),
+    ]);
+    if (consentRes.error || documentRes.error || legacyRes.error || participantRes.error) {
+      return res.status(500).json({ error: "customers_unavailable" });
+    }
+    consents = consentRes.data || [];
+    documents = documentRes.data || [];
+    legacy = legacyRes.data || [];
+    participants = participantRes.data || [];
+  }
+
+  const customers = visible.map((customer) => {
+    const customerConsents = consents
+      .filter((row) => String(row.customer_id) === String(customer.id))
+      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    const hasResult = documents.some(
+      (row) => String(row.customer_id) === String(customer.id) && row.doc_type === "result" && !row.deleted_at
+    ) || legacy.some((row) => String(row.customer_id) === String(customer.id));
+    return {
+      ...customer,
+      participant_count: participants.filter((row) => String(row.customer_id) === String(customer.id)).length,
+      consent_status: customerConsents[0]?.status || "none",
+      result_status: hasResult ? "on_file" : "none",
+      attention: attentionFlags(customer, rows),
+    };
+  });
+
+  await writeAudit({
+    userId: req.staffUser.id,
+    action: "customer.list",
+    targetTable: "customerdb",
+    metadata: { count: customers.length, search: term ? "yes" : "no" },
+  });
+
+  res.json({
+    customers,
+    truncated: rows.length === 1000,
+  });
+}
+
+export async function getCustomer(req, res) {
+  const { id } = req.params;
+  const customerRes = await supabase.from("customerdb").select(CUSTOMER_COLUMNS).eq("id", id).maybeSingle();
+  if (customerRes.error) return res.status(500).json({ error: "customer_unavailable" });
+  if (!customerRes.data) return res.status(404).json({ error: "customer_not_found" });
+
+  const [participants, consents, documents, sends, audit, legacy] = await Promise.all([
+    supabase.from("participants").select("*").eq("customer_id", id),
+    supabase.from("consent_forms").select("*").eq("customer_id", id).order("created_at", { ascending: false }),
+    supabase.from("documents").select("*").eq("customer_id", id).order("uploaded_at", { ascending: false }),
+    supabase.from("result_sends").select("*").eq("customer_id", id).order("sent_at", { ascending: false }),
+    supabase.from("audit_log").select("id, user_id, action, target_table, target_id, created_at").eq("customer_id", String(id)).order("created_at", { ascending: false }).limit(100),
+    supabase.from("resultsdb").select("id, file_path, created_at, uploaded_by").eq("customer_id", id).order("created_at", { ascending: false }),
+  ]);
+
+  const failed = [participants, consents, documents, sends, audit, legacy].find((result) => result.error);
+  if (failed) return res.status(500).json({ error: "customer_unavailable" });
+
+  await writeAudit({
+    userId: req.staffUser.id,
+    action: "customer.view",
+    targetTable: "customerdb",
+    targetId: id,
+    customerId: id,
+  });
+
+  res.json({
+    customer: customerRes.data,
+    participants: participants.data || [],
+    consents: consents.data || [],
+    documents: (documents.data || []).filter((row) => !row.deleted_at),
+    sends: sends.data || [],
+    audit: audit.data || [],
+    legacyResults: legacy.data || [],
+  });
+}
+
+export async function createCustomer(req, res) {
+  const body = req.body || {};
+  const firstName = String(body.first_name || "").trim();
+  const lastName = String(body.last_name || "").trim();
+  if (!firstName || !lastName) return res.status(400).json({ error: "name_required" });
+
+  const language = body.preferred_language === "es" ? "es" : body.preferred_language === "en" ? "en" : null;
+  const accessCode = accessCodeValue(body.access_code, { generate: true });
+  if (accessCode?.error) return res.status(400).json({ error: accessCode.error });
+  const { data, error } = await supabase
+    .from("customerdb")
+    .insert({
+      first_name: firstName,
+      last_name: lastName,
+      email: body.email || null,
+      phone: body.phone || null,
+      test_type: body.test_type || null,
+      customer_code: body.customer_code || null,
+      access_code: accessCode,
+      date_of_birth: body.date_of_birth || null,
+      notes: body.notes || null,
+      mailing_address: body.mailing_address || null,
+      preferred_language: language,
+    })
+    .select("id")
+    .single();
+
+  if (error) return res.status(500).json({ error: "customer_create_failed" });
+
+  const participants = Array.isArray(body.participants) ? body.participants : [];
+  if (participants.length) {
+    const rows = participants
+      .filter((person) => person.first_name || person.last_name)
+      .map((person) => ({
+        customer_id: data.id,
+        first_name: person.first_name || "",
+        last_name: person.last_name || "",
+        date_of_birth: person.date_of_birth || null,
+        relationship: person.relationship || null,
+        guardian_name: person.guardian_name || null,
+        notes: person.notes || null,
+      }));
+    if (rows.length) {
+      const participantInsert = await supabase.from("participants").insert(rows);
+      if (participantInsert.error) {
+        return res.status(201).json({ id: data.id, warning: "participants_not_saved" });
+      }
+    }
+  }
+
+  await writeAudit({
+    userId: req.staffUser.id,
+    action: "customer.create",
+    targetTable: "customerdb",
+    targetId: data.id,
+    customerId: data.id,
+  });
+
+  res.status(201).json({ id: data.id });
+}
+
+export async function updateCustomer(req, res) {
+  const { id } = req.params;
+  const body = req.body || {};
+  const patch = {};
+  if ("notes" in body) patch.notes = body.notes || null;
+  if ("preferred_language" in body) {
+    patch.preferred_language = body.preferred_language === "es" || body.preferred_language === "en"
+      ? body.preferred_language
+      : null;
+  }
+  if ("email" in body) patch.email = body.email || null;
+  if ("phone" in body) patch.phone = body.phone || null;
+  if ("test_type" in body) patch.test_type = body.test_type || null;
+  if ("date_of_birth" in body) patch.date_of_birth = body.date_of_birth || null;
+  if ("customer_code" in body) patch.customer_code = body.customer_code || null;
+  if ("access_code" in body) {
+    const accessCode = accessCodeValue(body.access_code);
+    if (accessCode?.error) return res.status(400).json({ error: accessCode.error });
+    if (accessCode) patch.access_code = accessCode;
+  }
+  if ("mailing_address" in body) patch.mailing_address = body.mailing_address || null;
+  if (!Object.keys(patch).length) return res.status(400).json({ error: "nothing_to_update" });
+
+  const { error } = await supabase.from("customerdb").update(patch).eq("id", id);
+  if (error) return res.status(500).json({ error: "customer_update_failed" });
+
+  await writeAudit({
+    userId: req.staffUser.id,
+    action: "customer.update",
+    targetTable: "customerdb",
+    targetId: id,
+    customerId: id,
+    metadata: { fields: Object.keys(patch) },
+  });
+
+  res.json({ ok: true });
+}

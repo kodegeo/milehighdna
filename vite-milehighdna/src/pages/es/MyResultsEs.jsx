@@ -20,16 +20,20 @@ const MyResultsEs = () => {
 
         if (!res && location.state?.accessCode) {
           const { data, error: fetchError } = await supabase
-            .from('resultsdb')
-            .select('*')
-            .eq('customer_code', location.state.accessCode)
-            .limit(1);
+            .rpc('get_results_for_code', { p_code: location.state.accessCode });
 
           if (fetchError || !data || data.length === 0) {
             throw new Error('No se encontraron resultados.');
           }
 
-          res = data[0];
+          const row = data[0];
+          res = {
+            customer_code: row.customer_code,
+            first_name: row.first_name,
+            last_name: row.last_name,
+            file_path: row.file_path,
+            created_at: row.uploaded_at,
+          };
         }
 
         setResult(res);

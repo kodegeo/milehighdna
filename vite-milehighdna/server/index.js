@@ -25,6 +25,7 @@ import checkoutRoutes from "./src/routes/checkoutRoutes.js";
 import healthRoutes from "./src/routes/health.js";
 import sendTestEmailRoute from "./src/routes/sendTestEmailRoute.js";
 import sendQuestionRoute from "./src/routes/sendQuestionRoute.js";
+import adminRoutes from "./src/routes/adminRoutes.js";
 import { notifyIndexNow } from "./src/utils/indexNow.js";
 
 
@@ -45,7 +46,7 @@ app.use("/api/webhook", webhookRouter);
 
 // ✅ Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "12mb" }));
 
 // ✅ Mount routers
 app.use("/api/payments", paymentsRouter);
@@ -56,6 +57,7 @@ app.use("/health", healthRoutes);
 app.use("/api/test-email", sendTestEmailRoute);
 app.use("/api/send-confirmation", sendConfirmationRoute);
 app.use("/api/send-question", sendQuestionRoute);
+app.use("/api/admin", adminRoutes);
 
 
 // ✅ Health check

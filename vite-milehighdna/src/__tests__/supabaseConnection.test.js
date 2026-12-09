@@ -11,7 +11,6 @@ describe('Supabase Connection Tests', () => {
       expect(error).toBeNull();
       expect(data).toBeDefined();
       expect(Array.isArray(data)).toBe(true);
-      console.log('customerdb data:', data);
     } catch (err) {
       console.error('Error testing customerdb connection:', err);
       throw err;
@@ -28,7 +27,6 @@ describe('Supabase Connection Tests', () => {
       expect(error).toBeNull();
       expect(data).toBeDefined();
       expect(Array.isArray(data)).toBe(true);
-      console.log('resultsdb data:', data);
     } catch (err) {
       console.error('Error testing resultsdb connection:', err);
       throw err;
@@ -57,7 +55,6 @@ describe('Supabase Connection Tests', () => {
 
       expect(resultsError).toBeNull();
       expect(results).toBeDefined();
-      console.log('Results for customer:', results);
     } catch (err) {
       console.error('Error testing relationship:', err);
       throw err;

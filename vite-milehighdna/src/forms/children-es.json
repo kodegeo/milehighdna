@@ -1,0 +1,14 @@
+{
+  "id": "children-es",
+  "version": 0,
+  "language": "es",
+  "partyMode": "multi",
+  "placeholder": true,
+  "unavailable": true,
+  "pendingAttorneyReview": true,
+  "source": "docs/Identity Confirmation.docx",
+  "sourceNote": "PLACEHOLDER. Spanish multi-party consent does not exist yet. Do not use this file for signing. The English multi-party form is children-en.json. The signed reference copy is the English Identity Confirmation document.",
+  "title": "PENDIENTE: formulario de varias personas en español",
+  "sections": [],
+  "acknowledgments": []
+}

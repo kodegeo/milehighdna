@@ -1,25 +1,24 @@
 import { supabase } from '../infrastructure/supabaseClient';
 
 const createAdminUser = async () => {
+  const password = process.env.ADMIN_TEMP_PASSWORD;
+  if (!password) {
+    console.error('Set ADMIN_TEMP_PASSWORD first. Staff access is granted by inserting that user into admin_users.');
+    return;
+  }
+
   try {
-    // First, sign up the user
     const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
       email: 'admin@milehighdnatesting.com',
-      password: 'Admin@123', // You should change this password after first login
-      options: {
-        data: {
-          role: 'admin',
-          full_name: 'Admin User'
-        }
-      }
+      password,
     });
 
     if (signUpError) {
-      console.error('Error creating admin user:', signUpError);
+      console.error('Error creating admin user:', signUpError.message);
       return;
     }
 
-    console.log('Admin user created successfully:', signUpData);
+    console.log('Auth user created:', signUpData.user?.id);
 
     // Then, update the user's role in the database
     const { error: updateError } = await supabase

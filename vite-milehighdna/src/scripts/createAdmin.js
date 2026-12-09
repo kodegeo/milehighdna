@@ -37,7 +37,8 @@ const createAdminUser = async () => {
     console.log('Attempting to set up admin user...');
     
     const email = 'admin@milehighdnatesting.com';
-    const password = 'Admin123!'; // You should change this after first login
+    const password = process.env.ADMIN_TEMP_PASSWORD;
+    if (!password) { console.error('Set ADMIN_TEMP_PASSWORD first.'); return; }
 
     // First, get the existing profile
     const { data: profile, error: profileError } = await supabase
@@ -86,10 +87,7 @@ const createAdminUser = async () => {
       return;
     }
 
-    console.log('✅ Auth user created successfully!');
-    console.log('Email:', email);
-    console.log('Password:', password);
-    console.log('Please change the password after first login.');
+    console.log('Auth user created. Change the temporary password after first login.');
 
     // Update the profile with the auth user's ID
     const { error: updateError } = await supabase

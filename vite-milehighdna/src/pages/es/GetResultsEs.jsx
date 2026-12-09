@@ -20,20 +20,15 @@ const GetResultsEs = () => {
       return;
     }
   
-    // ✅ Admin shortcut
-    if (accessCode === 'admin01') {
-      console.log('[DEBUG] Admin access granted');
-      navigate('/admin-uploader');
-      return;
-    }
 
     try {
       console.log('[DEBUG] Querying Supabase with access code:', accessCode);
-      const { data, error: fetchError } = await supabase
-        .from('resultsdb')
-        .select('*')
-        .eq('customer_code', accessCode)
-        .limit(1);
+      // Public lookup via RPC (table access is restricted by RLS)
+      const { data: rows, error: fetchError } = await supabase
+        .rpc('get_results_for_code', { p_code: accessCode });
+      const data = rows
+        ? rows.map((r) => ({ customer_code: r.customer_code, file_path: r.file_path, created_at: r.uploaded_at }))
+        : null;
 
         if (fetchError || !data || data.length === 0) {
         console.warn('[WARNING] No result found for code:', accessCode);

@@ -1,0 +1,39 @@
+{
+  "id": "children-en",
+  "version": 1,
+  "language": "en",
+  "partyMode": "multi",
+  "source": "docs/Identity Confirmation.docx",
+  "sourceNote": "The signed reference copy is the Identity Confirmation document. It has two parties: Alleged Father (full name, date of birth, signature) and Child (child name, child date of birth, guardian name, guardian signature). This file follows those fields. The email acknowledgment was added for secure result links and is pending attorney review.",
+  "title": "Identity Confirmation",
+  "sections": [
+    {
+      "id": "alleged-father",
+      "title": "Alleged father",
+      "body": "Pictured above, when a photo is taken. Enter the alleged father's full name and date of birth, then sign."
+    },
+    {
+      "id": "child",
+      "title": "Child",
+      "body": "Pictured above, when a photo is taken. Enter the child's name and date of birth. A guardian signs when the child is under 18."
+    }
+  ],
+  "acknowledgments": [
+    {
+      "id": "identity_correct",
+      "text": "The name and date of birth entered for this person match the identity details for this test.",
+      "required": true
+    },
+    {
+      "id": "email_results",
+      "text": "I agree that my results may be sent to me by email as a secure link.",
+      "required": true,
+      "pendingAttorneyReview": true
+    }
+  ],
+  "collectorAcknowledgment": {
+    "id": "witnessed",
+    "text": "I witnessed these signatures, and the names and dates of birth match the identities presented.",
+    "required": true
+  }
+}

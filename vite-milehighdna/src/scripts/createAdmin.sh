@@ -5,7 +5,7 @@ export $(grep -v '^#' .env | xargs)
 
 # Set the email and password
 EMAIL="admin@milehighdnatesting.com"
-PASSWORD="Admin123!"
+PASSWORD="${ADMIN_TEMP_PASSWORD:?Set ADMIN_TEMP_PASSWORD first}"
 
 # Extract the project reference from the URL
 PROJECT_REF=$(echo $VITE_SUPABASE_URL | cut -d'/' -f3 | cut -d'.' -f1)
