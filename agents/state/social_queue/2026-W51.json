@@ -109,7 +109,7 @@
       "id": "2026-W51-wed-instagram",
       "platform": "instagram",
       "scheduled_date": "2026-12-16",
-      "status": "approved",
+      "status": "failed",
       "cluster": "legal_paternity",
       "keyword": "legal paternity test denver",
       "location": "Denver",
@@ -130,13 +130,16 @@
       "image_url": "https://milehighdnatesting.com/social/collector.png",
       "image_urls": [],
       "published_at": null,
-      "result": null
+      "result": {
+        "success": false,
+        "error": "container: {\"error\":{\"message\":\"Error validating access token: Session has expired on Saturday, 12-Sep-26 18:57:20 PDT. The current time is Wednesday, 16-Dec-26 14:25:57 PST.\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":0,\"fbtrace_id\":\"AfQFxzJS4N1Tkg7-I07z2vR\"}}"
+      }
     },
     {
       "id": "2026-W51-wed-facebook",
       "platform": "facebook",
       "scheduled_date": "2026-12-16",
-      "status": "approved",
+      "status": "published",
       "cluster": "legal_paternity",
       "keyword": "legal paternity test denver",
       "location": "Denver",
@@ -147,14 +150,17 @@
       "hashtags": [],
       "image_url": null,
       "image_urls": [],
-      "published_at": null,
-      "result": null
+      "published_at": "2026-12-16T22:26:03.197446",
+      "result": {
+        "success": true,
+        "post_id": "664866596708872_122219919572866699"
+      }
     },
     {
       "id": "2026-W51-wed-threads",
       "platform": "threads",
       "scheduled_date": "2026-12-16",
-      "status": "approved",
+      "status": "failed",
       "cluster": "legal_paternity",
       "keyword": "legal paternity test denver",
       "location": "Denver",
@@ -166,7 +172,10 @@
       "image_url": null,
       "image_urls": [],
       "published_at": null,
-      "result": null
+      "result": {
+        "success": false,
+        "error": "container: {\"error\":{\"message\":\"Error validating access token: Session has expired on Saturday, 12-Sep-26 19:04:49 PDT. The current time is Wednesday, 16-Dec-26 14:26:03 PST.\",\"code\":190,\"type\":\"OAuthException\",\"error_subcode\":0,\"fbtrace_id\":\"AnktaXQVjFu9_lRyy9WqMbq\"}}"
+      }
     },
     {
       "id": "2026-W51-fri-gbp",
