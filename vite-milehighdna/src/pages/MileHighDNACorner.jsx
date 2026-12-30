@@ -2,7 +2,7 @@ import HeroSection from "../components/common/HeroSection";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { Helmet } from "react-helmet-async";
-import dnaLabHero from "../assets/images/portrait-dna.png";
+import dnaLabHero from "../assets/images/portrait-corporate-dna.png";
 import prenatalImg from "../assets/images/prenatal-2.jpg";
 import cornerNIPP1 from "../assets/images/corner-nipp-1.png";
 import cornerKit from "../assets/images/corner-kit-1.png";

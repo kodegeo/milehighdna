@@ -48,22 +48,23 @@ export function validateConsentSubmission(template, signatures, now = new Date()
     if (!signature.printedName || !String(signature.printedName).trim()) {
       errors.push(`name_required:${index}`);
     }
-    if (!String(signature.signaturePng || "").startsWith("data:image/png;base64,")) {
-      errors.push(`signature_required:${index}`);
-    }
+    const minor = signature.role === "participant" && isUnder18(signature.dateOfBirth, now) === true;
+    const signed = String(signature.signaturePng || "").startsWith("data:image/png;base64,");
+    if (!signed && !minor) errors.push(`signature_required:${index}`);
     if (!acknowledgmentsComplete(template, signature.role, signature.acknowledgments)) {
       errors.push(`acknowledgments_required:${index}`);
     }
     if (signature.role === "participant") {
-      const minor = isUnder18(signature.dateOfBirth, now);
-      if (minor === null) errors.push(`dob_required:${index}`);
+      const age = isUnder18(signature.dateOfBirth, now);
+      if (age === null) errors.push(`dob_required:${index}`);
       if (!signature.biologicalSex) errors.push(`sex_required:${index}`);
-      if (minor === true) {
+      if (age === true) {
         const subjectKey = signature.subjectKey || signature.participantId || signature.printedName;
         const guardian = signatures.find(
           (item) => item.role === "guardian" && item.forSubjectKey === subjectKey
         );
-        if (!guardian) errors.push(`guardian_required:${index}`);
+        const guardianSigned = String(guardian?.signaturePng || "").startsWith("data:image/png;base64,");
+        if (!guardian || !guardianSigned) errors.push(`guardian_required:${index}`);
       }
     }
   });

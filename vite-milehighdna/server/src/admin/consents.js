@@ -101,16 +101,19 @@ export async function finishConsent(req, res, { customerId, template, signatures
   const signatureRows = [];
   for (let index = 0; index < signatures.length; index += 1) {
     const signature = signatures[index];
-    const signaturePath = `customers/${customerId}/signatures/${consentId}/${index}.png`;
-    const base64 = String(signature.signaturePng).replace(/^data:image\/png;base64,/, "");
-    const buffer = Buffer.from(base64, "base64");
-    const imageUpload = await supabase.storage.from(BUCKET).upload(signaturePath, buffer, {
-      contentType: "image/png",
-      upsert: false,
-    });
-    if (imageUpload.error) {
-      await voidDraft(consentId);
-      return res.status(500).json({ error: "upload_failed" });
+    let signaturePath = null;
+    const rawSignature = String(signature.signaturePng || "");
+    if (rawSignature.startsWith("data:image/png;base64,")) {
+      signaturePath = `customers/${customerId}/signatures/${consentId}/${index}.png`;
+      const buffer = Buffer.from(rawSignature.replace(/^data:image\/png;base64,/, ""), "base64");
+      const imageUpload = await supabase.storage.from(BUCKET).upload(signaturePath, buffer, {
+        contentType: "image/png",
+        upsert: false,
+      });
+      if (imageUpload.error) {
+        await voidDraft(consentId);
+        return res.status(500).json({ error: "upload_failed" });
+      }
     }
     signatureRows.push({
       consent_form_id: consentId,

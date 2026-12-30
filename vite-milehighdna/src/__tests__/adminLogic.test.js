@@ -160,6 +160,10 @@ describe('staff admin rules', () => {
       signaturePng: 'data:image/png;base64,aGk=',
     };
     expect(validateConsentSubmission(template, [minor, collector], now)).toContain('guardian_required:0');
+    const childSignsByGuardian = [{ ...minor, signaturePng: '' }, guardian, collector];
+    expect(validateConsentSubmission(template, childSignsByGuardian, now)).toEqual([]);
+    const adult = { ...minor, dateOfBirth: '1990-01-01', subjectKey: 'adult', printedName: 'Adult Example' };
+    expect(validateConsentSubmission(template, [adult, collector], now)).toEqual([]);
     const complete = [minor, guardian, collector];
     expect(validateConsentSubmission(template, complete, now)).toEqual([]);
     const text = renderConsentText(template, complete);

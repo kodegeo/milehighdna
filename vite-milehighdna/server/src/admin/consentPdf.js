@@ -60,10 +60,16 @@ export function renderConsentPdf({ template, text, textHash, signatures }) {
       });
       doc.moveDown();
       const base64 = String(signature.signaturePng || "").replace(/^data:image\/png;base64,/, "");
-      try {
-        doc.image(Buffer.from(base64, "base64"), { fit: [260, 110] });
-      } catch {
-        doc.text("Signature image could not be embedded.");
+      if (!base64) {
+        doc.text(spanish
+          ? "Un padre, madre o tutor firma por esta persona."
+          : "A parent or guardian signs for this person.");
+      } else {
+        try {
+          doc.image(Buffer.from(base64, "base64"), { fit: [260, 110] });
+        } catch {
+          doc.text("Signature image could not be embedded.");
+        }
       }
     });
 

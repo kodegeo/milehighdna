@@ -90,7 +90,8 @@ function focusField(event) {
 }
 
 function PersonFields({ person, index, total, language, copy, years, tried, missing, onPatch }) {
-  const minor = isUnder18(dobFromParts(person.year, person.month, person.day)) === true;
+  const age = isUnder18(dobFromParts(person.year, person.month, person.day));
+  const minor = age === true;
   const dayCount = daysInMonth(person.year, person.month);
   const gap = (code) => tried && missing === `${index}-${code}`;
   return (
@@ -143,6 +144,7 @@ function PersonFields({ person, index, total, language, copy, years, tried, miss
         {copy.phone}
         <input inputMode="tel" autoComplete="tel" className={`${control} select-text border`} value={person.phone} onChange={(event) => onPatch({ phone: event.target.value })} onFocus={focusField} />
       </label>
+      {age === false ? <p>{copy.signsSelf}</p> : null}
       {minor ? (
         <div id={`field-${index}-guardian`} className="flex flex-col gap-4">
           <h2 className="text-2xl font-semibold">{copy.guardianTitle}</h2>
@@ -377,14 +379,16 @@ export default function KioskFlow() {
     for (let index = 0; index < people.length; index += 1) {
       const row = people[index];
       const underage = isUnder18(dobFromParts(row.year, row.month, row.day)) === true;
-      if (!String(row.signaturePng || "").startsWith("data:image/png")) {
-        setTried(true);
-        document.getElementById(`sign-${index}`)?.scrollIntoView({ block: "center" });
-        return;
-      }
-      if (underage && !String(row.guardianSignature || "").startsWith("data:image/png")) {
+      const ownSigned = String(row.signaturePng || "").startsWith("data:image/png");
+      const guardianSigned = String(row.guardianSignature || "").startsWith("data:image/png");
+      if (underage && !guardianSigned) {
         setTried(true);
         document.getElementById(`sign-guardian-${index}`)?.scrollIntoView({ block: "center" });
+        return;
+      }
+      if (!underage && !ownSigned) {
+        setTried(true);
+        document.getElementById(`sign-${index}`)?.scrollIntoView({ block: "center" });
         return;
       }
     }
@@ -523,18 +527,21 @@ export default function KioskFlow() {
               return (
                 <div key={`sign-${index}`} className="flex flex-col gap-4">
                   {people.length > 1 ? <h2 className="text-2xl font-semibold">{copy.personOf(index + 1, people.length)}</h2> : null}
-                  <div id={`sign-${index}`} className="flex flex-col gap-3">
-                    <p>{person.printedName ? `${copy.yourSignature}: ${person.printedName}` : copy.yourSignature}</p>
-                    <SignaturePad clearLabel={copy.clear} onChange={(png) => patchPerson(index, { signaturePng: png })} />
-                    {tried && !String(person.signaturePng || "").startsWith("data:image/png") ? <p>{copy.signTitle}</p> : null}
-                  </div>
                   {underage ? (
                     <div id={`sign-guardian-${index}`} className="flex flex-col gap-3">
                       <h2 className="text-2xl font-semibold">{copy.guardianSign}</h2>
+                      <p>{copy.guardianBody}</p>
+                      {person.printedName ? <p>{person.printedName}</p> : null}
                       <SignaturePad clearLabel={copy.clear} onChange={(png) => patchPerson(index, { guardianSignature: png })} />
                       {tried && !String(person.guardianSignature || "").startsWith("data:image/png") ? <p>{copy.guardianSign}</p> : null}
                     </div>
-                  ) : null}
+                  ) : (
+                    <div id={`sign-${index}`} className="flex flex-col gap-3">
+                      <p>{person.printedName ? `${copy.yourSignature}: ${person.printedName}` : copy.yourSignature}</p>
+                      <SignaturePad clearLabel={copy.clear} onChange={(png) => patchPerson(index, { signaturePng: png })} />
+                      {tried && !String(person.signaturePng || "").startsWith("data:image/png") ? <p>{copy.signTitle}</p> : null}
+                    </div>
+                  )}
                 </div>
               );
             })}
